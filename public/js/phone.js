@@ -89,7 +89,7 @@ function header() {
 }
 function footer() {
   if (S.phase === 'lobby' || S.phase === 'final' || S.pausedLeft !== null) { foot.innerHTML = ''; return; }
-  foot.innerHTML = `<button data-do="pause">Pause</button><button data-do="skip">${['intro', 'reveal', 'standings', 'drawReveal'].includes(S.phase) ? 'Next' : 'Skip'}</button>`;
+  foot.innerHTML = `<button data-do="pause">Pause</button>`;
 }
 function patch() {
   if (S.phase === 'lobby') { const l = $('here'); if (l) l.innerHTML = here(); const b = $('startBtn'); if (b) b.disabled = S.players.length < 2; }
@@ -117,7 +117,7 @@ const screens = {
   intro() { set(`<div class="on stack"><p><b>${S.kind === 'final' ? 'Last round' : `Round ${S.round} of ${S.rounds}`}</b></p><h1 style="font-size:48px">${esc(S.title)}</h1><p>${esc(S.how)}</p>${S.kind === 'draw' ? `<p><b>You’re in ${TEAM[S.me.team]}${mates()}.</b></p>` : ''}</div>`, true); },
   ready() {
     if (!S.song) return wait(gracie('blep'), `${nm(S.dj)} is the DJ`, 'Get ready to name the song.');
-    set(`<p class="on"><b>You’re the DJ. Hide your screen!</b></p><div class="label stack"><p>Play this out loud</p><p class="song">${esc(S.song.title)}</p><p class="quiet">${esc(S.song.artist)}</p></div>${songLinks()}<p class="on">Start the song, then come back here. <b>YouTube may stop when you come back</b>, so let everyone hear a good 20 seconds first. Spotify keeps going.</p><button class="btn gold" data-do="playing">It’s playing!</button><button class="link" data-do="swap">Can’t find it? Give me another</button>`);
+    set(`<p class="on"><b>You’re the DJ. Hide your screen!</b></p><div class="label stack"><p>Play this out loud</p><p class="song">${esc(S.song.title)}</p><p class="quiet">${esc(S.song.artist)}</p></div>${songLinks()}<p class="on">Start the song, then come back here. <b>YouTube may stop when you come back</b>, so let everyone hear a good 20 seconds first. Spotify keeps going.</p><button class="btn gold" data-do="playing">It’s playing!</button><button class="link" data-do="swap">Can’t find it? Give me another</button><button class="link" data-do="skip">Skip my turn</button>`);
   },
   ask() {
     if (S.isDj) return set(`<div class="peek">${ava('happy')}</div><div class="label result"><h1>Nice tune</h1><p>Keep it playing, and don’t mouth the words. You score if anyone gets it.</p></div><p class="on"><b>Stopped? Hide your screen and restart it:</b> ${esc(S.song.title)}, ${esc(S.song.artist)}</p>${songLinks()}`, true);
@@ -176,8 +176,8 @@ document.addEventListener('click', e => {
   if (d) {
     const slow = S.players.filter(p => p.connected && !p.ready).map(p => p.name);
     if (d === 'start' && slow.length && Date.now() - sure > 5000) { sure = Date.now(); e.target.textContent = `${slow.join(' and ')} still writing. Start anyway?`; return; }
-    // Skipping something people are in the middle of needs a second tap.
-    if (d === 'skip' && ['ask', 'draw', 'bet', 'ready'].includes(S.phase) && Date.now() - sure > 3000) { sure = Date.now(); e.target.textContent = 'Skip for everyone?'; setTimeout(() => { if (e.target.isConnected) e.target.textContent = 'Skip'; }, 3000); return; }
+    // Only the DJ can skip from a phone, and only their own turn. Everything else moves on by itself.
+    if (d === 'skip' && Date.now() - sure > 4000) { sure = Date.now(); e.target.textContent = 'Tap again to skip your turn'; return; }
     conn.send({ type: d, at: at() });
     return;
   }

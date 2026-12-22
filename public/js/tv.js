@@ -139,7 +139,7 @@ function topBar() {
   if (S.phase === 'lobby') return '';
   const inRound = ['ask', 'hold', 'reveal', 'ready', 'draw', 'drawReveal'].includes(S.phase);
   const count = { quiz: 'Question', carol: 'Carol', dj: 'Song', who: 'Secret', draw: 'Drawing', final: '' }[S.kind];
-  return `${inRound || S.phase === 'bet' ? `<b>${esc(S.title)}</b>${count ? `<span>${count} ${S.n} of ${S.of}</span>` : ''}` : ''}<span class="right">${S.rehearsal ? '<span class="badge">Rehearsal</span>' : ''}<span>Join with ${S.pin}</span>${['ask', 'draw', 'bet', 'ready'].includes(S.phase) ? '<span class="clock" id="clock"></span>' : ''}</span>`;
+  return `${inRound || S.phase === 'bet' ? `<b>${esc(S.title)}</b>${count ? `<span>${count} ${S.n} of ${S.of}</span>` : ''}` : ''}<span class="right">${S.rehearsal ? '<span class="badge">Rehearsal</span>' : ''}<span>Join with ${S.pin}</span>${['ask', 'draw', 'bet', 'ready'].includes(S.phase) ? '<span class="clock" id="clock"></span>' : ['intro', 'reveal', 'drawReveal', 'standings'].includes(S.phase) ? '<span class="badge">Next in <b id="nextIn"></b></span>' : ''}</span>`;
 }
 
 function patch(prev) {
@@ -307,6 +307,8 @@ function veil() {
 
 function loop() {
   requestAnimationFrame(loop);
+  const nextIn = $('nextIn');
+  if (S && nextIn) nextIn.textContent = Math.ceil(clock.left(S) / 1000);
   const el = $('clock');
   if (!S || !el) return;
   const left = clock.left(S), sec = Math.ceil(left / 1000);
