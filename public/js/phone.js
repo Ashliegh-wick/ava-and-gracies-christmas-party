@@ -64,7 +64,7 @@ function render(next) {
   if (!S.me) return;
   if (editing && S.phase === 'lobby') return; // don't wipe what they're typing
   editing = false;
-  const key = [S.phase, S.i, S.pausedLeft !== null, S.phase === 'ask' ? S.mine : '', S.phase === 'bet' ? S.bet : '', S.phase === 'ready' ? S.song?.title : '', S.phase === 'draw' ? S.canGuess : '', S.phase === 'lobby' ? S.secretsDone : ''].join('|');
+  const key = [S.phase, S.i, S.pausedLeft !== null, S.phase === 'ask' ? S.mine : '', S.phase === 'bet' ? S.bet : '', S.phase === 'ready' ? `${S.song?.title}${S.cued}` : '', S.phase === 'draw' ? S.canGuess : '', S.phase === 'lobby' ? S.secretsDone : ''].join('|');
   header();
   if (key === shown) return patch();
   shown = key; sure = 0;
@@ -95,7 +95,7 @@ function patch() {
   if (S.phase === 'lobby') { const l = $('here'); if (l) l.innerHTML = here(); const b = $('startBtn'); if (b) b.disabled = S.players.length < 2; }
 }
 
-const songLinks = () => { const q = encodeURIComponent(`${S.song.title} ${S.song.artist}`); return `<div class="links"><a class="btn" target="_blank" rel="noopener" href="https://open.spotify.com/search/${q}">Spotify</a><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">YouTube</a></div>`; };
+const songLinks = () => { const q = encodeURIComponent(`${S.song.title} ${S.song.artist}`); return `<div class="links"><a class="btn" data-cue target="_blank" rel="noopener" href="https://open.spotify.com/search/${q}">Spotify</a><a class="btn" data-cue target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">YouTube</a></div>`; };
 const leave = () => `<button type="button" class="link" data-leave>Not ${esc(S.me.name)}? Change name</button>`;
 const here = () => S.players.map(p => bauble(p)).join(' ');
 const wait = (dog, title, text) => set(`<div class="peek">${dog}</div><div class="label result"><h1>${title}</h1><p>${text}</p></div>`, true);
@@ -116,11 +116,13 @@ const screens = {
   },
   intro() { set(`<div class="on stack"><p><b>${S.kind === 'final' ? 'Last round' : `Round ${S.round} of ${S.rounds}`}</b></p><h1 style="font-size:48px">${esc(S.title)}</h1><p>${esc(S.how)}</p>${S.kind === 'draw' ? `<p><b>You’re in ${TEAM[S.me.team]}${mates()}.</b></p>` : ''}</div>`, true); },
   ready() {
-    if (!S.song) return wait(gracie('blep'), `${nm(S.dj)} is the DJ`, 'Get ready to name the song.');
-    set(`<p class="on"><b>You’re the DJ. Hide your screen!</b></p><div class="label stack"><p>Play this out loud</p><p class="song">${esc(S.song.title)}</p><p class="quiet">${esc(S.song.artist)}</p></div>${songLinks()}<p class="on">Start the song, then come back here. <b>YouTube may stop when you come back</b>, so let everyone hear a good 20 seconds first. Spotify keeps going.</p><button class="btn gold" data-do="playing">It’s playing!</button><button class="link" data-do="swap">Can’t find it? Give me another</button><button class="link" data-do="skip">Skip my turn</button>`);
+    if (!S.song) return S.cued ? wait(ava('happy'), 'Listen!', 'Name the song. The answers will appear in a moment.') : wait(gracie('blep'), `${nm(S.dj)} is the DJ`, 'Get ready to name the song.');
+    const card = `<div class="label stack"><p>Play this out loud</p><p class="song">${esc(S.song.title)}</p><p class="quiet">${esc(S.song.artist)}</p></div>`;
+    if (S.cued) return set(`<p class="on"><b>Press play on your song!</b></p>${card}<p class="on">You don’t need to come back here. The answers appear on the TV by themselves, and the TV tells you when to stop the music.</p><button class="btn gold" data-do="wait">I need more time</button>${songLinks()}<button class="link" data-do="swap">Can’t find it? Give me another</button>`);
+    set(`<p class="on"><b>You’re the DJ. Hide your screen!</b></p>${card}${songLinks()}<p class="on"><b>Tap one, then press play.</b> That’s all: a countdown starts on the TV and you don’t need to come back.</p><button class="link" data-do="playing">Playing it another way? Show the answers now</button><button class="link" data-do="swap">Can’t find it? Give me another</button><button class="link" data-do="skip">Skip my turn</button>`);
   },
   ask() {
-    if (S.isDj) return set(`<div class="peek">${ava('happy')}</div><div class="label result"><h1>Nice tune</h1><p>Keep it playing, and don’t mouth the words. You score if anyone gets it.</p></div><p class="on"><b>Stopped? Hide your screen and restart it:</b> ${esc(S.song.title)}, ${esc(S.song.artist)}</p>${songLinks()}`, true);
+    if (S.isDj) return set(`<div class="peek">${ava('happy')}</div><div class="label result"><h1>Nice tune</h1><p>Keep it playing until the TV says stop, and don’t mouth the words. You score if anyone gets it.</p></div><p class="on"><b>Stopped? Hide your screen and restart it:</b> ${esc(S.song.title)}, ${esc(S.song.artist)}</p>${songLinks()}`, true);
     if (S.isAuthor) return wait(gracie('smug'), 'This one’s yours', 'Look innocent. You score for everyone you fool.');
     const { q } = S;
     set(`<div class="label q">${esc(q.text)}${q.quote ? `<em>${esc(q.quote)}</em>` : ''}${S.kind === 'final' ? `<p class="quiet" style="font-size:18px;margin-top:8px">You bet ${fmt(S.bet)}</p>` : ''}</div>${q.options.map((o, i) => (q.people?.[i] === S.me.id ? '' : `<button class="opt o${i} ${S.mine === null ? '' : S.mine === i ? 'mine' : 'off'}" data-choice="${i}" ${S.mine === null ? '' : 'disabled'}>${q.people ? '' : `<span class="letter">${LETTERS[i]}</span>`}<span>${esc(o)}</span></button>`)).join('')}${S.mine !== null ? '<p class="on" style="text-align:center"><b>Locked in. Poker face, please.</b></p>' : ''}`);
@@ -165,6 +167,7 @@ const mates = () => (mateNames() ? ` with ${mateNames()}` : ' on your own');
 document.addEventListener('click', e => {
   if (!conn || !S) return;
   if (e.target.closest('[data-leave]')) { store.del('agcp-me'); editing = false; conn.close(); conn = null; S = null; $('net').classList.add('hidden'); pickName(); return; }
+  if (e.target.closest('[data-cue]')) { conn.send({ type: 'cue' }); return; } // opening the song starts the countdown
   const c = e.target.closest('[data-choice]');
   if (c && !c.disabled) {
     if (conn.send({ type: 'answer', choice: Number(c.dataset.choice) })) { buzz(30); render({ ...S, mine: Number(c.dataset.choice) }); }
@@ -194,7 +197,7 @@ function tickClock() {
   const el = $('clock');
   if (!el || !S) return;
   const sec = Math.ceil(clock.left(S) / 1000);
-  if (S.phase === 'ready') el.classList.toggle('hidden', sec > 60);
+  if (S.phase === 'ready') el.classList.toggle('hidden', !S.cued && sec > 60);
   el.textContent = sec; el.classList.toggle('hot', sec <= 5);
 }
 setInterval(tickClock, 250);

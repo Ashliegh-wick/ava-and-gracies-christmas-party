@@ -162,6 +162,7 @@ export function start(state, now) {
 
 function next(state, now) {
   state.i += 1;
+  state.cued = false;
   state.answers = {};
   state.askedAt = null;
   state.pausedLeft = null;
@@ -198,7 +199,7 @@ export function advance(state, now) {
   const s = step(state);
   switch (state.phase) {
     case 'intro': case 'standings': case 'reveal': case 'drawReveal': next(state, now); return true;
-    case 'ready': next(state, now); return true; // the DJ never pressed play
+    case 'ready': if (state.cued) ask(state, now); else next(state, now); return true; // answers appear once everyone's had a listen; no cue means the DJ never started
     case 'bet': next(state, now); return true;
     case 'ask':
       if (s.kind === 'final') { enter(state, 'hold', T.hold, now); return true; }
@@ -269,7 +270,17 @@ export function djPlaying(state, id, now) {
   return true;
 }
 
-export function djSwap(state, id) {
+// Tapping the Spotify link starts a countdown, so the DJ never has to come back to the game: about 10 seconds to
+// press play and 20 to listen, then the answers appear by themselves.
+export const CUE_MS = 30_000;
+export function djCue(state, id, now, on = true) {
+  if (state.phase !== 'ready' || state.pausedLeft !== null || step(state).dj !== id || !!state.cued === on) return false;
+  state.cued = on;
+  state.endsAt = now + (on ? CUE_MS : T.ready);
+  return true;
+}
+
+export function djSwap(state, id, now) {
   const s = step(state);
   if (state.phase !== 'ready' || s.dj !== id) return false;
   const set = state.rehearsal ? content.REHEARSAL : { hits: content.HITS, classics: content.CLASSICS };
@@ -280,6 +291,7 @@ export function djSwap(state, id) {
   const spare = fresh.find(h => !artists.has(h[1])) || fresh[0];
   if (!spare) return false;
   Object.assign(s, djStep(pool, spare, id));
+  if (state.cued) djCue(state, id, now, false);
   return true;
 }
 
@@ -404,7 +416,7 @@ function common(state, now) {
   };
   if (s && ROUNDS[s.kind]) Object.assign(v, { title: ROUNDS[s.kind].title, how: ROUNDS[s.kind].how });
   if (['ask', 'ready', 'draw'].includes(state.phase)) v.length = T[state.phase === 'ready' ? 'ready' : s.kind];
-  if (s?.dj) v.dj = s.dj;
+  if (s?.dj) { v.dj = s.dj; v.cued = state.phase === 'ready' && !!state.cued; }
   if (['ask', 'hold', 'reveal'].includes(state.phase)) {
     const reveal = state.phase === 'reveal';
     v.q = {

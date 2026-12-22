@@ -129,7 +129,9 @@ export class Room extends DurableObject {
         case 'answer': changed = game.answer(s, id, msg.choice, now); break;
         case 'bet': changed = game.bet(s, id, msg.n); break;
         case 'playing': changed = game.djPlaying(s, id, now); break;
-        case 'swap': changed = game.djSwap(s, id); break;
+        case 'swap': changed = game.djSwap(s, id, now); break;
+        case 'cue': changed = game.djCue(s, id, now); break;
+        case 'wait': changed = game.djCue(s, id, now, false); break;
         case 'guess': {
           const r = game.guess(s, id, msg.text, now);
           if (r === 'wrong') ws.send('{"type":"wrong"}');

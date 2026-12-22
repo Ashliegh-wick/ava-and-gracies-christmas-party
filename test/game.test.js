@@ -123,7 +123,7 @@ test('bets, fooling people and the DJ all pay out', () => {
   assert.equal(s.players[author].gain, 900);
   while (g.step(s).kind !== 'dj' || s.phase !== 'ready') g.skip(s, 0);
   const before = g.step(s).song.title;
-  assert.ok(g.djSwap(s, g.step(s).dj));
+  assert.ok(g.djSwap(s, g.step(s).dj, 0));
   assert.notEqual(g.step(s).song.title, before);
   g.djPlaying(s, g.step(s).dj, 0);
   const dj = g.step(s).dj;
@@ -196,4 +196,24 @@ test('pretend players only join rehearsals, and the real person gets a turn at e
     assert.equal(draws[0], 'ashliegh');
     assert.equal(s.teams[draws[1]], s.teams.ashliegh);
   }
+});
+
+test('opening the song starts a countdown, then the answers appear without the DJ coming back', () => {
+  const s = four();
+  g.start(s, 0);
+  while (s.phase !== 'ready') g.skip(s, 0);
+  const { dj } = g.step(s), other = Object.keys(s.players).find(id => id !== dj), at = s.i;
+  assert.equal(g.djCue(s, other, 0), false);
+  assert.ok(g.djCue(s, dj, 0));
+  assert.equal(g.djCue(s, dj, 5000), false, 'tapping the link again does not restart it');
+  assert.ok(g.djCue(s, dj, 5000, false), 'asking for more time stops the countdown');
+  assert.ok(g.djCue(s, dj, 6000));
+  assert.equal(s.endsAt, 36_000);
+  g.tick(s, 36_000);
+  assert.equal(s.phase, 'ask');
+  assert.equal(s.i, at);
+  while (s.phase !== 'ready') g.skip(s, 0);
+  assert.equal(s.cued, false);
+  g.tick(s, s.endsAt);
+  assert.notEqual(s.phase, 'ask', 'a DJ who never starts loses the turn');
 });

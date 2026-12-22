@@ -105,10 +105,11 @@ function host({ pin, hostKey, rehearsal, bots }) {
 const P = id => S.players.find(p => p.id === id);
 const inkName = p => esc(p?.name || 'Someone');
 
+const keyOf = () => `${S.phase}:${S.i}${S.cued ? ':cued' : ''}`;
 function render(next) {
   const prev = S;
   S = next;
-  const key = `${S.phase}:${S.i}`;
+  const key = keyOf();
   const fresh = key !== shown;
   stage.classList.toggle('paused', S.pausedLeft !== null);
   veil();
@@ -162,7 +163,7 @@ function patch(prev) {
 }
 
 function speak(prev) {
-  let key = { lobby: 'lobby', intro: S.kind, ready: 'ready', ask: S.kind, standings: 'standings', bet: 'bet', draw: 'draw', final: 'end' }[S.phase];
+  let key = { lobby: 'lobby', intro: S.kind, ready: S.cued ? 'dj' : 'ready', ask: S.kind, standings: 'standings', bet: 'bet', draw: 'draw', final: 'end' }[S.phase];
   if (S.phase === 'reveal') { const here = S.players.filter(p => p.choice !== null), ok = here.filter(p => p.choice === S.q.correct).length; key = !ok ? 'none' : ok === S.waitingFor || ok === here.length && ok > 1 ? 'all' : 'some'; }
   if (S.phase === 'reveal') {
     if (S.kind === 'final') key = 'finalReveal';
@@ -213,7 +214,8 @@ function intro() {
 
 function ready() {
   const dj = P(S.dj);
-  return `<div class="big-note">${bauble(dj || { name: '?', colour: '#777' })}<h1>${inkName(dj)} is the DJ</h1><p>Your song is on your phone. Find it, turn it up, then tap <b>It’s playing</b>. Everyone else, no peeking.</p></div>`;
+  if (S.cued) return `<div class="big-note"><div class="bars" aria-hidden="true">${'<i></i>'.repeat(12)}</div><h1>Listen!</h1><p>${inkName(dj)} is pressing play. Can you name the song? The answers appear when the countdown ends.</p></div>`;
+  return `<div class="big-note">${bauble(dj || { name: '?', colour: '#777' })}<h1>${inkName(dj)} is the DJ</h1><p>Your song is on your phone. Tap <b>Spotify</b>, press play and turn it up. Everyone else, no peeking.</p></div>`;
 }
 
 // In "Who Said That?" show only a count: the one bauble that never lit up would give the author away.
@@ -226,7 +228,7 @@ function ask() {
   let body;
   if (q.quote) body = `<p class="ask-for">${esc(q.text)}</p><p class="quote ${q.quote.length > 45 ? 'long' : ''}">${esc(q.quote)}</p>${rev ? `<p class="fact">That was ${inkName(P(q.author))}.</p>` : ''}`;
   else if (S.tune || S.kind === 'dj') body = rev
-    ? `<h1 class="${q.options[q.correct].length > 28 ? 'long' : ''}">${esc(q.options[q.correct])}</h1>${q.fact ? `<p class="fact">${esc(q.fact)}</p>` : ''}`
+    ? `<h1 class="${q.options[q.correct].length > 28 ? 'long' : ''}">${esc(q.options[q.correct])}</h1>${q.fact ? `<p class="fact">${esc(q.fact)}${S.kind === 'dj' ? ` <b>${inkName(P(S.dj))}, stop the music!</b>` : ''}</p>` : ''}`
     : `<div class="bars" aria-hidden="true">${'<i></i>'.repeat(12)}</div><h1>${esc(q.text)}</h1><p class="ask-for">${S.tune ? `Performed by ${BAND_NAMES[S.tune.band]}` : `On the decks: ${inkName(P(S.dj))}`}</p>`;
   else body = `${S.phase === 'hold' ? '<p class="ask-for">And the answer is…</p>' : ''}<h1 class="${q.text.length > 95 ? (rev ? 'longest' : 'long') : rev && q.text.length > 50 ? 'long' : ''}">${esc(q.text)}</h1>${rev && q.fact ? `<p class="fact">${esc(q.fact)}</p>` : ''}`;
   const gains = S.players.filter(p => p.gain).sort((a, b) => b.gain - a.gain).map(p => `<span class="g">${esc(p.name)} ${p.gain > 0 ? '+' : '−'}${fmt(Math.abs(p.gain))}</span>`).join('');
@@ -302,7 +304,7 @@ function veil() {
   stage.querySelector('.veil')?.remove();
   if (!audio.ready) stage.insertAdjacentHTML('beforeend', '<div class="veil"><h1>Sound check</h1><button class="btn gold" id="soundOn">Turn the sound on</button></div>');
   else if (S.pausedLeft !== null) stage.insertAdjacentHTML('beforeend', '<div class="veil"><h1>Snack break</h1><p>Tap Carry on, on any phone, when you’re ready.</p></div>');
-  if ((S.pausedLeft !== null) !== wasPaused) { wasPaused = S.pausedLeft !== null; controls(); if (`${S.phase}:${S.i}` === shown) noise(null); }
+  if ((S.pausedLeft !== null) !== wasPaused) { wasPaused = S.pausedLeft !== null; controls(); if (keyOf() === shown) noise(null); }
 }
 
 function loop() {
