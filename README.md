@@ -18,7 +18,7 @@ If a phone dies, open the page on another one and tap the same name: the points 
 2. Name That Carol: 6 tunes played by the TV
 3. Who Said That?: guess who wrote each secret answer
 4. Pass the DJ: everyone plays two songs from their own phone, one Christmas and one family favourite
-5. Team Ava v Team Gracie: drawing in random pairs. Everyone guesses, for double points
+5. Draw Like a Dog: one person draws, everyone else guesses
 6. The Last Biscuit: bet your points on one question
 
 ## Putting it online (Cloudflare, free plan)

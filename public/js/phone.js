@@ -6,7 +6,6 @@ import { burst } from './sparkle.js';
 const $ = id => document.getElementById(id);
 const main = $('main'), top = $('top'), foot = $('foot');
 const COLOURS = { David: '#1F5FA8', Michelle: '#D6417B', Matthew: '#1E7A4C', Ashliegh: '#E8A317' };
-const TEAM = ['Team Ava', 'Team Gracie'];
 let editing = false; // changing secrets in the lobby
 let S = null, conn = null, pin = '', shown = '', board = null, pad = null, strokes = [], sure = 0;
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
@@ -86,7 +85,7 @@ function render(next) {
   }
 }
 function header() {
-  top.innerHTML = `${bauble(S.me)}<span>${S.phase === 'draw' || S.phase === 'drawReveal' ? TEAM[S.me.team] : esc(S.me.name)}</span><span class="pts">${S.phase === 'lobby' ? '' : fmt(S.me.score)}</span>${(['ask', 'draw', 'bet'].includes(S.phase) || S.song && S.phase === 'ready') && S.pausedLeft === null ? '<span class="clock" id="clock"></span>' : ''}`;
+  top.innerHTML = `${bauble(S.me)}<span>${esc(S.me.name)}</span><span class="pts">${S.phase === 'lobby' ? '' : fmt(S.me.score)}</span>${(['ask', 'draw', 'bet'].includes(S.phase) || S.song && S.phase === 'ready') && S.pausedLeft === null ? '<span class="clock" id="clock"></span>' : ''}`;
   tickClock();
 }
 function footer() {
@@ -116,7 +115,7 @@ const screens = {
     set(`<div class="pair">${ava('happy')}${gracie('smug')}</div><div class="label result stack"><h1>You’re in, ${esc(S.me.name)}</h1><p>Your secrets are safe with us. For now.</p><p id="here">${here()}</p></div><button class="btn gold" id="startBtn" data-do="start" ${S.players.length < 2 ? 'disabled' : ''}>Everyone’s here, start!</button><button class="link" id="edit">Change my secrets</button>${leave()}`, true);
     $('edit').addEventListener('click', () => { editing = true; S.secretsDone = false; shown = ''; screens.lobby(); });
   },
-  intro() { set(`<div class="on stack"><p><b>${S.kind === 'final' ? 'Last round' : `Round ${S.round} of ${S.rounds}`}</b></p><h1 style="font-size:48px">${esc(S.title)}</h1><p>${esc(S.how)}</p>${S.kind === 'draw' ? `<p><b>You’re in ${TEAM[S.me.team]}${mates()}.</b></p>` : ''}</div>`, true); },
+  intro() { set(`<div class="on stack"><p><b>${S.kind === 'final' ? 'Last round' : `Round ${S.round} of ${S.rounds}`}</b></p><h1 style="font-size:48px">${esc(S.title)}</h1><p>${esc(S.how)}</p></div>`, true); },
   ready() {
     if (!S.song) return S.cued ? wait(ava('happy'), 'Listen!', 'Name the song. The answers will appear in a moment.') : wait(gracie('blep'), `${nm(S.dj)} is the DJ`, 'Get ready to name the song.');
     const card = `<div class="label stack"><p>Play this out loud</p><p class="song">${esc(S.song.title)}</p><p class="quiet">${esc(S.song.artist)}</p></div>`;
@@ -142,18 +141,18 @@ const screens = {
   draw() {
     const d = S.draw;
     if (S.word) {
-      set(`<div class="label word"><p class="quiet">Draw this for ${mateNames() || 'everyone'}</p><h1>${esc(S.word[0].toUpperCase() + S.word.slice(1))}</h1></div><div class="board"><canvas id="cv" aria-label="Draw here"></canvas></div><div class="tools">${[0, 6, 4, 7, 3, 2, 1, 8, 9, 10].map(i => `<button class="sw ${i === 0 ? 'on' : ''}" data-c="${i}" style="background:${DRAW_COLOURS[i]}" aria-label="${DRAW_COLOUR_NAMES[i]}"></button>`).join('')}<button class="tool" data-c="5">Rub</button><button class="tool" data-w>Thick</button><button class="tool" data-undo>Undo</button><button class="tool" data-clear>Clear</button></div>`);
+      set(`<div class="label word"><p class="quiet">Draw this for everyone</p><h1>${esc(S.word[0].toUpperCase() + S.word.slice(1))}</h1></div><div class="board"><canvas id="cv" aria-label="Draw here"></canvas></div><div class="tools">${[0, 6, 4, 7, 3, 2, 1, 8, 9, 10].map(i => `<button class="sw ${i === 0 ? 'on' : ''}" data-c="${i}" style="background:${DRAW_COLOURS[i]}" aria-label="${DRAW_COLOUR_NAMES[i]}"></button>`).join('')}<button class="tool" data-c="5">Rub</button><button class="tool" data-w>Thick</button><button class="tool" data-undo>Undo</button><button class="tool" data-clear>Clear</button></div>`);
       board = createBoard($('cv')); board.set(strokes);
       pad = createPad($('cv'), board, m => { strokes.push(m); conn.send(m); });
       return;
     }
-    set(`<h1 class="on" style="font-size:27px">${nm(d.drawer)} is drawing for ${TEAM[d.team]}</h1><div class="board"><canvas id="cv" aria-label="The drawing"></canvas></div>${S.canGuess ? `<form class="guess" id="gf"><input id="g" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your guess" placeholder="${d.team === S.me.team ? 'What is it?' : 'Steal it for your team!'}"><button class="btn gold">Go</button></form>` : ''}`);
+    set(`<h1 class="on" style="font-size:29px">${nm(d.drawer)} is drawing</h1><div class="board"><canvas id="cv" aria-label="The drawing"></canvas></div>${S.gotIt ? `<div class="label result" style="padding:18px"><h1 style="font-size:34px">You got it!</h1><p class="gain">+${fmt(S.gotIt.pts)}</p><p>It’s <b>${esc(S.gotIt.word)}</b>. Don’t tell the others!</p></div>` : '<form class="guess" id="gf"><input id="g" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your guess" placeholder="What is it?"><button class="btn gold">Go</button></form>'}`);
     board = createBoard($('cv')); board.set(strokes);
     $('gf')?.addEventListener('submit', e => { e.preventDefault(); const t = $('g').value.trim(); if (t) conn.send({ type: 'guess', text: t }); $('g').value = ''; $('g').focus({ preventScroll: true }); });
   },
   drawReveal() {
     const d = S.draw, g = S.me.gain;
-    set(`<div class="peek">${g ? ava('happy') : gracie('smug')}</div><div class="label result"><h1>${g ? (d.stolen ? 'Stolen!' : 'Teamwork!') : d.winner ? 'They got it' : 'Nobody got it'}</h1>${g ? `<p class="gain">+${fmt(g)}</p>` : ''}<p>It was <b>${esc(d.word)}</b></p></div>`, true);
+    set(`<div class="peek">${g ? ava('happy') : gracie('smug')}</div><div class="label result"><h1>${d.drawer === S.me.id ? (g ? `${d.got.length} got your drawing!` : 'A misunderstood genius') : g ? 'You got it!' : d.got.length ? 'Not this time' : 'Nobody got it'}</h1>${g ? `<p class="gain">+${fmt(g)}</p>` : ''}<p>It was <b>${esc(d.word)}</b></p></div>`, true);
   },
   final() {
     const won = S.me.rank === 1;
@@ -162,8 +161,6 @@ const screens = {
     setTimeout(() => S?.phase === 'final' && go(), 5200);
   },
 };
-const mateNames = () => S.players.filter(p => p.team === S.me.team && p.id !== S.me.id).map(p => esc(p.name)).join(' and ');
-const mates = () => (mateNames() ? ` with ${mateNames()}` : ' on your own');
 
 // ---------- Taps ----------
 document.addEventListener('click', e => {

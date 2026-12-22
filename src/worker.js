@@ -140,7 +140,7 @@ export class Room extends DurableObject {
         }
         case 'stroke': case 'undo': case 'clear': return this.onDrawing(ws, id, msg);
       }
-      if (changed && ['answer', 'bet'].includes(msg.type) && game.everyoneDone(s, this.connected())) game.advance(s, now);
+      if (changed && ['answer', 'bet', 'guess'].includes(msg.type) && game.everyoneDone(s, this.connected())) game.advance(s, now);
     }
     if (changed) { await this.save(); this.broadcast(); }
   }

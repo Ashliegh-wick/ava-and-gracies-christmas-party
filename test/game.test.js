@@ -46,12 +46,16 @@ test('a full four-player game runs to the end, everyone draws and DJs once', () 
       } else if (s.phase === 'bet') { for (const id of everyone(s)) g.bet(s, id, 3); assert.ok(g.everyoneDone(s, everyone(s))); g.advance(s, now); }
       else if (s.phase === 'draw') {
         drawers.push(st.drawer);
-        const mate = Object.keys(s.players).find(id => id !== st.drawer && s.teams[id] === s.teams[st.drawer]);
-        const rival = Object.keys(s.players).find(id => s.teams[id] !== s.teams[st.drawer]);
-        assert.ok(g.canGuess(s, rival), 'everyone can guess'); assert.ok(!g.canGuess(s, st.drawer));
-        assert.equal(g.guess(s, mate, 'zzz', now), 'wrong');
-        assert.equal(g.guess(s, mate, `A ${st.word.toUpperCase()}`, now + 700), 'correct');
-        assert.equal(s.players[mate].gain, s.players[st.drawer].gain);
+        const others = Object.keys(s.players).filter(id => id !== st.drawer);
+        assert.ok(!g.canGuess(s, st.drawer));
+        const before = s.players[st.drawer].score;
+        assert.equal(g.guess(s, others[0], 'zzz', now), 'wrong');
+        for (const id of others) { assert.ok(!g.everyoneDone(s, everyone(s))); assert.equal(g.guess(s, id, `A ${st.word.toUpperCase()}`, now + 700), 'correct'); assert.equal(g.guess(s, id, st.word, now + 2000), 'ignored'); }
+        assert.ok(!JSON.stringify(g.hostView(s, everyone(s), now)).includes(`"${st.word}"`), 'the TV never shows the word early');
+        assert.ok(g.everyoneDone(s, everyone(s)));
+        g.advance(s, now + 800);
+        assert.equal(s.players[st.drawer].score, before + 900);
+        assert.ok(others.every(id => s.players[id].gain >= 800));
       } else g.skip(s, now);
     }
     assert.equal(s.phase, 'final');
@@ -95,17 +99,6 @@ test('the clock alone finishes the game, even if nobody touches a phone', () => 
   while (s.phase !== 'final' && n++ < 500) { now = g.nextWake(s); g.tick(s, now); }
   assert.equal(s.phase, 'final');
   console.log('longest possible game:', Math.round(now / 60000), 'minutes');
-});
-
-test('the other team can guess from the start, for fewer points', () => {
-  const s = four();
-  g.start(s, 0);
-  while (s.phase !== 'draw') g.skip(s, 0);
-  const st = g.step(s);
-  const rival = Object.keys(s.players).find(id => s.teams[id] !== s.teams[st.drawer]);
-  assert.equal(g.guess(s, rival, st.word, 1000), 'correct');
-  assert.equal(s.players[rival].gain, 1000);
-  assert.equal(s.players[st.drawer].gain, 0);
 });
 
 test('bets, fooling people and the DJ all pay out', () => {
@@ -190,7 +183,7 @@ test('pretend players only join rehearsals, and the real person gets a turn at e
     assert.equal(s.steps.find(x => x.dj).dj, 'ashliegh');
     const draws = s.steps.filter(x => x.k === 'draw').map(x => x.drawer);
     assert.equal(draws[0], 'ashliegh');
-    assert.equal(s.teams[draws[1]], s.teams.ashliegh);
+    assert.notEqual(draws[1], 'ashliegh');
   }
 });
 

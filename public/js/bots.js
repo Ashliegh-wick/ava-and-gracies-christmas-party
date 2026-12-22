@@ -41,7 +41,7 @@ function player(pin, name) {
     if (S.phase === 'draw' && S.word) paint(PICTURES[S.word] || PICTURES.star);
     if (S.phase === 'draw' && S.canGuess) {
       const words = ['a wonky sausage', ...Object.keys(PICTURES).filter(w => w.length === S.draw.blanks.length).sort(() => Math.random() - 0.5)];
-      const wait = crewNames.has(P(S, S.draw.drawer)) ? 32_000 : 10_000; // give the real person first go at a pretend player's picture
+      const wait = crewNames.has(P(S, S.draw.drawer)) ? 32_000 : 10_000; // give the real person a good go first
       words.forEach((text, n) => later(wait + n * 9000, { type: 'guess', text }));
     }
   }

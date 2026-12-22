@@ -14,6 +14,8 @@ const TILES = {
 };
 export function wrap(el, kind) {
   el.dataset.paper = kind;
+  // On phones the page behind the game shows when the address bar slides away, so it has to match.
+  if (el === document.body) document.documentElement.dataset.paper = kind;
   const p = el.querySelector(':scope > .pattern');
   const url = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">${TILES[kind] || TILES.lobby}</svg>`)}")`;
   p.style.maskImage = url; p.style.webkitMaskImage = url;

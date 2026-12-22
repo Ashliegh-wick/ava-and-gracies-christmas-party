@@ -8,7 +8,6 @@ import { lights, snow, burst, dash } from './sparkle.js';
 const $ = id => document.getElementById(id);
 const stage = $('stage'), screen = $('screen'), dogs = $('dogs'), over = $('over');
 const KEY = 'agcp-tv';
-const TEAM = ['Team Ava', 'Team Gracie'];
 let S = null, conn = null, board = null, strokes = [], shown = '', lastSec = null, before = {}, timers = [];
 
 // ---------- Fit 1280 x 720 to whatever the TV is ----------
@@ -43,7 +42,6 @@ const LINES = {
   hold: [["a", "I cannot breathe. I am breathing very fast.", "shock", "shock"], ["g", "Nobody move. Except to pass me that biscuit.", "shock", "shock"]],
   finalReveal: [["a", "Somebody is RICH! Somebody is NOT!", "happy", "smug"], ["g", "Points have been eaten. They were delicious.", "shock", "smug"], ["a", "I ate the last biscuit. Was that the last biscuit?", "shock", "smug"]],
   standings: [['a', 'Winner throws the orange thing. Those are the rules.', 'toy', 'smug'], ['g', 'Whoever is losing, come here. I will sit on you.', 'idle', 'idle'], ['a', 'Is this a good time for a snack? It is always a good time.', 'happy', 'idle'], ['g', 'Somebody top up the drinks. And my bowl.', 'idle', 'smug']],
-  stolen: [['g', 'Stolen. I have never been prouder.', 'shock', 'smug'], ['a', 'THIEVES! Brilliant thieves!', 'shock', 'happy']],
   drawn: [['a', 'It DID look like that! Sort of!', 'happy', 'happy'], ['g', 'I would hang that. In the shed.', 'happy', 'smug']],
   undrawn: [['g', 'We shall never speak of this drawing again.', 'shock', 'smug'], ['a', 'I still love it.', 'happy', 'idle']],
   end: [['a', 'BEST. PARTY. EVER. Again! Again!', 'happy', 'happy'], ['g', 'Well played. Now, about that turkey.', 'happy', 'smug']],
@@ -139,7 +137,7 @@ function render(next) {
   if (S.phase === 'draw' || S.phase === 'drawReveal') { if (S.phase === 'draw' && prev && prev.i !== S.i) strokes = []; board = createBoard(screen.querySelector('canvas')); board.set(strokes); }
   if (S.phase === 'lobby') drawQr();
   countUp(screen);
-  const won = S.phase === 'reveal' ? S.players.some(p => p.choice === S.q.correct) : S.phase === 'drawReveal' && S.draw.winner;
+  const won = S.phase === 'reveal' ? S.players.some(p => p.choice === S.q.correct) : S.phase === 'drawReveal' && S.draw.got.length > 0;
   stage.classList.toggle('flash', !!won || S.phase === 'final');
   if (won) timers.push(setTimeout(() => burst(stage, screen.querySelector('.opt.yes, .easel .board')), 120));
   if (S.phase === 'final') for (const [n, ms] of [4900, 5600, 6400].entries()) timers.push(setTimeout(() => burst(stage, screen.querySelector('.plinth.r1 .bauble'), 22 + n * 4, 240), ms));
@@ -171,6 +169,7 @@ function patch(prev) {
     const f = $('folk'); if (f) f.innerHTML = folk();
   }
   if (S.phase === 'draw') {
+    if (S.draw.got.length > prev.draw.got.length) sfx.join();
     $('side').innerHTML = side();
   }
 }
@@ -184,7 +183,7 @@ function speak(prev) {
     else if (S.kind === 'who') key = (P(S.q.author)?.gain || 0) >= 600 ? 'fooled' : 'caught';
   }
   if (S.phase === 'hold') key = 'hold';
-  if (S.phase === 'drawReveal') key = S.draw.stolen ? 'stolen' : S.draw.winner ? 'drawn' : 'undrawn';
+  if (S.phase === 'drawReveal') key = S.draw.got.length ? 'drawn' : 'undrawn';
   say(key);
   const words = { intro: `Round ${S.round}. ${S.title}. ${S.how}`, ask: S.q?.text, reveal: S.q && S.phase === 'reveal' ? `The answer was ${S.q.options[S.q.correct]}.` : '', standings: 'Scores so far.', final: 'Final scores.' }[S.phase];
   if (words) announce(words);
@@ -197,7 +196,7 @@ function noise(prev) {
   if ((S.phase === 'ask' && !S.tune && S.kind !== 'dj') || S.phase === 'draw') sfx.go();
   if (S.phase === 'hold') sfx.drum(4.2);
   if (S.phase === 'reveal') S.players.some(p => p.choice === S.q.correct) ? sfx.right() : sfx.wrong();
-  if (S.phase === 'drawReveal') S.draw.winner ? sfx.right() : sfx.wrong();
+  if (S.phase === 'drawReveal') S.draw.got.length ? sfx.right() : sfx.wrong();
   if (S.phase === 'final') { timers.push(setTimeout(() => sfx.drum(2.4), 2300), setTimeout(() => sfx.fanfare(), 4800), setTimeout(() => sfx.woof(), 6700), setTimeout(() => music(true), 9000)); }
 }
 
@@ -229,8 +228,7 @@ function seats() {
 function drawQr() { const q = qrcode(0, 'M'); q.addData(joinUrl()); q.make(); $('qr').src = q.createDataURL(6, 0); }
 
 function intro() {
-  const teams = S.kind === 'draw' ? `<div class="teams">${[0, 1].map(t => `<div class="label"><h2>${TEAM[t]}</h2><div>${S.players.filter(p => p.team === t).map(p => esc(p.name)).join(' and ') || 'Nobody'}</div></div>`).join('')}</div>` : '';
-  return `<div class="intro"><span class="no">${S.kind === 'final' ? 'Last round' : `Round ${S.round} of ${S.rounds}`}</span><h1${teams ? ' style="font-size:72px"' : ''}>${esc(S.title)}</h1><p>${esc(S.how)}</p>${teams}</div>`;
+  return `<div class="intro"><span class="no">${S.kind === 'final' ? 'Last round' : `Round ${S.round} of ${S.rounds}`}</span><h1>${esc(S.title)}</h1><p>${esc(S.how)}</p></div>`;
 }
 
 function ready() {
@@ -275,10 +273,10 @@ function bet() {
 function side() {
   const d = S.draw, drawer = P(d.drawer);
   if (S.phase === 'drawReveal') {
-    const w = P(d.winner);
-    return `<h1>${w ? `${inkName(w)} got it!` : 'Nobody got it'}</h1>${w ? `<p>${d.stolen ? 'Stolen! ' : ''}${fmt(d.pts)} points each for ${TEAM[w.team]}.</p>` : `<p>A brave effort by ${inkName(drawer)}.</p>`}`;
+    const scored = S.players.filter(p => p.gain).sort((a, b) => b.gain - a.gain);
+    return `<h1>${d.got.length ? `${d.got.length === S.players.length - 1 ? 'Everyone' : d.got.length === 1 ? 'One person' : `${d.got.length} people`} got it!` : 'Nobody got it'}</h1>${scored.length ? `<div class="drawpts">${scored.map(p => `<div>${bauble(p)}<span>${esc(p.name)}${p.id === d.drawer ? ' (artist)' : ''}</span><b>+${fmt(p.gain)}</b></div>`).join('')}</div>` : `<p>A brave effort by ${inkName(drawer)}.</p>`}`;
   }
-  return `<h1>${inkName(drawer)} is drawing for ${TEAM[d.team]}</h1><p>Everyone can guess!</p><div class="feed">${d.feed.slice(-3).map(f => `<div>${inkName(P(f.id))}: ${esc(f.text)}</div>`).join('')}</div>`;
+  return `<h1>${inkName(drawer)} is drawing</h1><p>${d.got.length ? `${d.got.length} of ${S.players.length - 1} got it` : 'What is it? Guess on your phone'}</p><div class="feed">${d.feed.slice(-4).map(f => (f.got ? `<div class="yes">${inkName(P(f.id))} got it!</div>` : `<div>${inkName(P(f.id))}: ${esc(f.text)}</div>`)).join('')}</div>`;
 }
 function draw() {
   const d = S.draw;
