@@ -24,7 +24,7 @@ const mouth = (x, y, mood, line, w = 30) => {
 };
 
 // The orange training dummy.
-const dummy = `<g transform="translate(146 214) rotate(-20)"><path d="M88-13l24 1q12 3 12 11t-12 11l-24 1z" fill="#ff9a1f"/><rect x="-106" y="-21" width="200" height="42" rx="15" fill="#ff8a12"/><path d="M-94-16h176q8 0 10 8H-104q2-8 10-8z" fill="#ffb04a"/><g fill="#ffbd66">${Array.from({ length: 24 }, (_, i) => `<circle cx="${-88 + (i % 8) * 23 + (Math.floor(i / 8) % 2) * 11}" cy="${-8 + Math.floor(i / 8) * 11}" r="3"/>`).join('')}</g></g>`;
+const dummy = `<g transform="translate(144 218) rotate(-11) scale(.94 .9)"><path d="M88-13l24 1q12 3 12 11t-12 11l-24 1z" fill="#ff9a1f"/><rect x="-106" y="-21" width="200" height="42" rx="15" fill="#ff8a12"/><path d="M-94-16h176q8 0 10 8H-104q2-8 10-8z" fill="#ffb04a"/><g fill="#ffbd66">${Array.from({ length: 24 }, (_, i) => `<circle cx="${-88 + (i % 8) * 23 + (Math.floor(i / 8) % 2) * 11}" cy="${-8 + Math.floor(i / 8) * 11}" r="3"/>`).join('')}</g></g>`;
 
 const crown = (fill, dark, x, y, rot, w) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M${-w / 2} 0L${-w / 2 - 6}-44 ${-w / 4}-20 0-54 ${w / 4}-20 ${w / 2 + 6}-44 ${w / 2} 0q${-w / 2} 13 ${-w} 0z" fill="${fill}"/><path d="M${-w / 2} 0q${w / 2} 13 ${w} 0l1.5-11q${-w / 2} 13 ${-w - 3} 0z" fill="${dark}"/><path d="M0-54L${w / 4}-20 ${w / 4 - 4} 5Q0 8 0 6z" fill="${dark}" opacity=".28"/></g>`;
 
@@ -60,8 +60,10 @@ export function ava(mood = 'idle') {
   ${flecks([[181, 164, 5.5, -15], [187, 178, 4, 10], [174, 146, 3.2, 40], [136, 132, 3, 0], [166, 134, 3.4, 30], [150, 122, 2.6, 0], [118, 166, 3, 10], [115, 180, 2.4, 0], [122, 190, 2.2, 0], [180, 194, 2.6, 0], [152, 88, 2.4, 0], [128, 146, 2.4, 30], [174, 186, 2, 0], [128, 182, 2, 0]])}</g>
   <g transform="translate(-15 2)"><g class="earL">${avaEar}</g></g>${mirror(`<g transform="translate(-15 2)"><g class="earR2">${avaEar}</g></g>`)}
   ${eye(113, 121, 11, '#6e3a1a', '#371a0b', m, '#141118', m === 'smug' ? 3 : 0)}${eye(187, 121, 11, '#6e3a1a', '#371a0b', m, '#141118', m === 'smug' ? 3 : 0)}
+  ${mood === 'toy' ? `<path d="M116 200q34 26 68 0 2 38-34 40-36-2-34-40z" fill="#3a0d18"/><path d="M122 222q28 22 56 0-3 24-28 25-25-1-28-25z" fill="#e4dcd8"/>${dummy}
+  <path d="M113 170c-2 14-1 25 5 31 9 8 24 7 32-1 8 8 23 9 32 1 6-6 7-17 5-31-4-12-9-18-14-22h-46c-5 4-10 10-14 22z" fill="#fbf8f3"/><path d="M118 201c9 8 24 7 32-1 8 8 23 9 32 1M150 184v16" fill="none" stroke="#4a4450" stroke-width="3" stroke-linecap="round"/>
+  ${flecks([[178, 166, 5, -15], [181, 180, 3.6, 10], [122, 168, 3, 10], [120, 182, 2.4, 0], [128, 191, 2.2, 0], [173, 191, 2.6, 0], [136, 194, 2, 0], [163, 195, 2, 0]])}` : mouth(150, 194, m, '#4a4450')}
   ${nose(150, 164, 1.08, '#4a4652')}
-  ${mood === 'toy' ? `${dummy}<path d="M119 183q31 9 62 0 2 18-11 23-11 4-20-3-9 7-20 3-13-5-11-23z" fill="#fbf8f3"/>${flecks([[126, 194, 2.2, 0], [174, 193, 2.6, 0], [135, 198, 1.8, 0]])}` : mouth(150, 194, m, '#4a4450')}
   ${strokes(['M112 184l-34 4', 'M113 191l-31 12', 'M188 184l34 4', 'M187 191l31 12'], '#fff', 1.3, 'opacity=".75"')}
   ${crown('#ffb52e', '#e58a12', 151, 60, -4, 96)}
 </svg>`;
