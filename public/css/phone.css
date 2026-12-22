@@ -1,5 +1,5 @@
 html { background: var(--paper); min-height: 100%; } body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; font-size: 19px; line-height: 1.35; overflow-x: hidden; }
-body > .pattern { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; } header, main, footer { position: relative; width: 100%; max-width: 520px; margin: 0 auto; padding-left: 18px; padding-right: 18px; }
+body.paper > .pattern { position: fixed; inset: 0 0 auto; height: 100vh; height: 100lvh; } header, main, footer { position: relative; width: 100%; max-width: 520px; margin: 0 auto; padding-left: 18px; padding-right: 18px; }
 header { padding-top: max(14px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px; color: var(--label); font-weight: 700; } header .pts { margin-left: auto; font-family: var(--display); font-weight: 400; font-size: 24px; font-variant-numeric: tabular-nums; } header .clock { font-family: var(--display); font-weight: 400; background: var(--label); color: var(--ink); min-width: 52px; text-align: center; border-radius: 20px; padding: 4px 10px; font-size: 22px; } header .clock.hot { background: var(--gold); }
 header .bauble { --s: 40px; margin: 8px 0 2px; }
 main { flex: 1; display: flex; flex-direction: column; gap: 14px; padding-top: 16px; padding-bottom: 16px; } main.mid { justify-content: center; }

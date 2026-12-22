@@ -9,6 +9,13 @@ const COLOURS = { David: '#1F5FA8', Michelle: '#D6417B', Matthew: '#1E7A4C', Ash
 let editing = false; // changing secrets in the lobby
 let S = null, conn = null, pin = '', shown = '', board = null, pad = null, strokes = [], sure = 0;
 const buzz = p => { try { navigator.vibrate?.(p); } catch {} };
+// When the keyboard opens, bring the box being typed in (and its question) into the space that is left.
+let tall = innerHeight;
+addEventListener('resize', () => {
+  const el = document.activeElement;
+  if (innerHeight < tall - 120 && el?.matches?.('input')) (el.closest('label') || el).scrollIntoView({ block: 'center' });
+  tall = innerHeight;
+});
 const set = (html, mid = false) => { main.innerHTML = html; main.classList.toggle('mid', mid); scrollTo(0, 0); };
 
 // ---------- Joining ----------
