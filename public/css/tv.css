@@ -86,3 +86,4 @@ html, body { height: 100%; background: #120f14; overflow: hidden; }
 .lobby > .howto { color: var(--label); font-size: 26px; font-weight: 600; line-height: 1.2; } .lobby { gap: 16px; } .lobby > h1 { font-size: 54px; }
 .folk .g { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; }
 .joinbox { padding: 18px 24px; } .joinbox img { width: 196px; height: 196px; } .joinbox { grid-template-columns: 196px 1fr; }
+.howrow { display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--label); min-height: 52px; } .howrow .howto { font-size: 25px; font-weight: 600; line-height: 1.2; margin: 0; } .howrow .btn { font-size: 21px; padding: 11px 18px; flex: none; color: var(--ink); } .lobby { gap: 14px; }

@@ -9,7 +9,7 @@ A family Christmas quiz for one TV and everyone's phones, hosted by Ava (springe
 2. Everyone scans the QR code, taps their name and answers three secret questions.
 3. Anyone taps **Everyone's here, start!** The game then runs itself. Any phone can pause it or move it on.
 
-**Quick rehearsal** on the TV screen plays a short version with separate practice questions.
+**Quick rehearsal** on the TV screen plays a short version with separate practice questions. On your own? Join on your phone, then click **Add pretend players** on the TV.
 
 If a phone dies, open the page on another one and tap the same name: the points carry over.
 

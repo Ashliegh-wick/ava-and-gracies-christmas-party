@@ -183,3 +183,17 @@ test('someone who has not started drawing keeps their turn, and secrets avoid th
   g.tick(s, 50_000);
   assert.equal(s.phase, 'draw');
 });
+
+test('pretend players only join rehearsals, and the real person gets a turn at everything', () => {
+  assert.equal(g.addPlayer(g.newRoom({ pin: '1', hostKey: 'k', now: 0 }), 'David', 0, true).ok, false);
+  for (let n = 0; n < 100; n++) {
+    const s = g.newRoom({ pin: '1', hostKey: 'k', rehearsal: true, now: 0 });
+    g.addPlayer(s, 'Ashliegh', 0);
+    for (const b of ['David', 'Michelle', 'Matthew']) g.addPlayer(s, b, 0, true);
+    g.start(s, 0);
+    assert.equal(s.steps.find(x => x.dj).dj, 'ashliegh');
+    const draws = s.steps.filter(x => x.k === 'draw').map(x => x.drawer);
+    assert.equal(draws[0], 'ashliegh');
+    assert.equal(s.teams[draws[1]], s.teams.ashliegh);
+  }
+});

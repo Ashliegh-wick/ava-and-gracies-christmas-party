@@ -45,7 +45,8 @@ export function newRoom({ pin, hostKey, rehearsal, now }) {
 }
 
 // A player is their name, so anyone can carry on from a different phone if a battery dies.
-export function addPlayer(state, rawName, now) {
+export function addPlayer(state, rawName, now, bot = false) {
+  if (bot && !state.rehearsal) return { ok: false, error: 'Pretend players are for rehearsals' };
   const name = str(rawName, 14);
   const id = norm(name);
   if (!id) return { ok: false, error: 'Pick a name' };
@@ -54,7 +55,7 @@ export function addPlayer(state, rawName, now) {
   const known = NAMES.findIndex(n => norm(n) === id);
   const taken = new Set(Object.values(state.players).map(p => p.colour));
   const spare = COLOURS.slice(NAMES.length).concat(COLOURS).find(c => !taken.has(c));
-  state.players[id] = { id, name: known >= 0 ? NAMES[known] : name, colour: known >= 0 && !taken.has(COLOURS[known]) ? COLOURS[known] : spare, score: 0, gain: 0, right: 0, secrets: [], joinedAt: now };
+  state.players[id] = { id, name: known >= 0 ? NAMES[known] : name, colour: known >= 0 && !taken.has(COLOURS[known]) ? COLOURS[known] : spare, score: 0, gain: 0, right: 0, secrets: [], joinedAt: now, bot };
   if (state.phase !== 'lobby' && Object.keys(state.teams).length) {
     const sizes = [0, 1].map(t => Object.values(state.teams).filter(x => x === t).length);
     state.teams[id] = sizes[0] <= sizes[1] ? 0 : 1;
@@ -86,6 +87,8 @@ function question(kind, src, extra = {}) {
 export function build(state) {
   const set = state.rehearsal ? content.REHEARSAL : { quiz: content.QUIZ, final: content.FINAL, hits: content.HITS, classics: content.CLASSICS, carols: content.CAROLS, words: content.WORDS };
   const people = shuffle(Object.keys(state.players));
+  // With pretend players in, make sure the real person gets a go at everything.
+  const realFirst = list => [...list].sort((a, b) => !!state.players[a].bot - !!state.players[b].bot);
   const steps = [];
   const round = (kind, items) => {
     if (!items.length) return;
@@ -108,16 +111,17 @@ export function build(state) {
     // Everyone DJs twice: one Christmas song and one of the family's favourites. Wrong answers come from the same list.
     const oneEach = list => list.filter((h, i) => list.findIndex(x => x[1] === h[1]) === i); // never the same artist twice
     const pools = shuffle([set.hits, set.classics]).map(pool => ({ pool, songs: oneEach(shuffle(pool)) }));
-    const order = shuffle(people);
+    const order = realFirst(shuffle(people));
     const turns = state.rehearsal ? order.slice(0, 2).map((dj, n) => [dj, n % 2]) : [0, 1].flatMap(go => order.map((dj, n) => [dj, (n + go) % 2]));
     round('dj', turns.map(([dj, p]) => djStep(pools[p].pool, pools[p].songs.shift(), dj)));
   }
 
   if (people.length >= 2) {
     // Random teams, then the teams take turns to draw.
-    people.forEach((id, n) => { state.teams[id] = n % 2; });
+    const line = realFirst(people);
+    line.forEach((id, n) => { state.teams[id] = n % 2; });
     const words = shuffle(set.words);
-    const drawers = state.rehearsal ? people.slice(0, 2) : people;
+    const drawers = state.rehearsal ? [line[0], line[2] || line[1]] : line; // in a rehearsal, one pair of teammates
     round('draw', drawers.map((drawer, n) => ({ k: 'draw', drawer, word: words[n % words.length] })));
   }
 

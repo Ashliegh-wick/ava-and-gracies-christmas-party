@@ -2,6 +2,7 @@ import { esc, fmt, LETTERS, store, bauble, clock, connect, countUp, createBoard,
 import { ava, gracie } from './dogs.js';
 import { audio, sfx, music, playTune, stopTune, BAND_NAMES } from './audio.js';
 import { wrap } from './paper.js';
+import { addBots, dismissBots } from './bots.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), screen = $('screen'), dogs = $('dogs'), over = $('over');
@@ -55,7 +56,7 @@ function say(key) {
 
 // ---------- Home ----------
 async function home(message = '') {
-  S = null; shown = ''; conn?.close(); conn = null;
+  S = null; shown = ''; conn?.close(); conn = null; dismissBots();
   music(false); stopTune();
   wrap(stage, 'lobby');
   $('top').innerHTML = ''; over.innerHTML = ''; $('controls').innerHTML = '';
@@ -83,8 +84,10 @@ async function create(rehearsal) {
     host(room);
   } catch { home('That didn’t work. Check the internet connection and try again.'); }
 }
-function host({ pin, hostKey }) {
+function host({ pin, hostKey, rehearsal, bots }) {
   before = {};
+  dismissBots();
+  if (rehearsal && bots) addBots(pin, bots); // the TV page was refreshed: bring them back
   conn = connect(`/api/rooms/${pin}/ws?role=host&key=${hostKey}`, {
     onMessage(m) {
       if (m.type === 'state') render(m);
@@ -143,6 +146,7 @@ function patch(prev) {
   if (S.phase === 'lobby') {
     $('seats').innerHTML = seats();
     $('howto').textContent = howto();
+    $('botBtn').hidden = !canAddBots();
     if (S.players.length > (prev?.players.length || 0)) sfx.join();
     controls();
   }
@@ -186,10 +190,12 @@ function noise(prev) {
 // ---------- Screens ----------
 const joinUrl = () => `${location.origin}/?pin=${S.pin}`;
 function lobby() {
-  return `<div class="lobby"><h1>${S.rehearsal ? 'Quick rehearsal' : 'Who’s playing?'}</h1><p class="howto" id="howto">${howto()}</p>
+  return `<div class="lobby"><h1>${S.rehearsal ? 'Quick rehearsal' : 'Who’s playing?'}</h1><div class="howrow"><p class="howto" id="howto">${howto()}</p><button class="btn gold" id="botBtn" ${canAddBots() ? '' : 'hidden'}>On your own? Add pretend players</button></div>
     <div class="label joinbox"><img id="qr" alt="QR code to join the game"><div><p>Point your phone’s camera at this, or go to</p><p class="addr">${esc(location.host)}</p><p class="pin">${S.pin}</p></div></div>
     <div class="seats" id="seats">${seats()}</div></div>`;
 }
+// Once one real person has joined a rehearsal, the other seats can be filled.
+const canAddBots = () => S.rehearsal && S.players.length > 0 && S.names.some(n => !S.players.some(p => p.name === n));
 const howto = () => (S.players.length > 1 && S.players.every(p => p.secrets) ? 'Everyone’s ready! Tap start on any phone.' : 'Join, answer three secret questions, then tap start on any phone.');
 function seats() {
   const extra = S.players.filter(p => !S.names.includes(p.name));
@@ -270,6 +276,13 @@ function controls() {
 }
 stage.addEventListener('click', e => {
   const d = e.target.closest('[data-do]')?.dataset.do;
+  if (e.target.closest('#botBtn')) {
+    const bots = S.names.filter(n => !S.players.some(p => p.name === n));
+    const saved = store.get(KEY);
+    store.set(KEY, { ...saved, bots: [...(saved.bots || []), ...bots] });
+    addBots(S.pin, bots);
+    return;
+  }
   if (e.target.closest('#soundOn')) { audio.unlock(); setTimeout(() => { veil(); noise(null); }, 150); return; }
   const rem = e.target.closest('[data-remove]');
   if (rem) { if (rem.dataset.sure) conn.send({ type: 'remove', id: rem.dataset.remove }); else { rem.dataset.sure = 1; rem.querySelector('small').textContent = 'Click again to take them out'; } return; }

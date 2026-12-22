@@ -71,7 +71,7 @@ export class Room extends DurableObject {
         if (url.searchParams.get('key') !== this.state.hostKey) return refuse('This is not the TV for that game');
         attachment = { role: 'host' };
       } else {
-        const added = game.addPlayer(this.state, url.searchParams.get('name'), Date.now());
+        const added = game.addPlayer(this.state, url.searchParams.get('name'), Date.now(), url.searchParams.get('bot') === '1');
         if (!added.ok) return refuse(added.error);
         attachment = { role: 'player', id: added.id };
       }
