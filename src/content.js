@@ -97,34 +97,34 @@ export const HITS = [
   ['Wonderful Christmastime', 'Paul McCartney'],
   ["Rockin' Around the Christmas Tree", 'Brenda Lee'],
   ['Jingle Bell Rock', 'Bobby Helms'],
-  ['Santa Tell Me', 'Ariana Grande'],
-  ['Underneath the Tree', 'Kelly Clarkson'],
   ['Step into Christmas', 'Elton John'],
+  ['Lonely This Christmas', 'Mud'],
+  ['Stop the Cavalry', 'Jona Lewie'],
+  ["Mary's Boy Child", 'Boney M.'],
+  ['Mistletoe and Wine', 'Cliff Richard'],
+  ["Do They Know It's Christmas?", 'Band Aid'],
+  ['2000 Miles', 'Pretenders'],
   ['Stay Another Day', 'East 17'],
   ["Christmas Time (Don't Let the Bells End)", 'The Darkness'],
-  ['One More Sleep', 'Leona Lewis'],
 ];
 
-// The family's favourite artists, two big songs each. Half the DJ turns come from here.
+// The family's favourite artists and others like them, leaning towards the 60s to 90s. Half the DJ turns come from here.
 export const CLASSICS = [
-  ['...Baby One More Time', 'Britney Spears'], ['Toxic', 'Britney Spears'],
-  ['Basket Case', 'Green Day'], ['American Idiot', 'Green Day'],
-  ['Misery Business', 'Paramore'], ['Still Into You', 'Paramore'],
-  ['Die On This Hill', 'Sienna Spiro'], ['Maybe', 'Sienna Spiro'],
-  ['Back to Friends', 'sombr'], ['Undressed', 'sombr'],
-  ['Timber', 'Pitbull and Kesha'], ['Give Me Everything', 'Pitbull and Ne-Yo'],
-  ['Purple Haze', 'Jimi Hendrix'], ['All Along the Watchtower', 'Jimi Hendrix'],
-  ['Whole Lotta Love', 'Led Zeppelin'], ['Stairway to Heaven', 'Led Zeppelin'],
-  ['Layla', 'Derek and the Dominos'],
-  ['Go Your Own Way', 'Fleetwood Mac'], ['Dreams', 'Fleetwood Mac'],
-  ['In Too Deep', 'Sum 41'], ['Still Waiting', 'Sum 41'],
-  ['Seventeen Going Under', 'Sam Fender'], ['Hypersonic Missiles', 'Sam Fender'],
-  ['I Wanna Dance with Somebody', 'Whitney Houston'], ['I Will Always Love You', 'Whitney Houston'],
+  // 60s and 70s
+  ['Purple Haze', 'Jimi Hendrix'], ['All Along the Watchtower', 'Jimi Hendrix'], ['Hey Joe', 'Jimi Hendrix'],
+  ['Whole Lotta Love', 'Led Zeppelin'], ['Stairway to Heaven', 'Led Zeppelin'], ['Rock and Roll', 'Led Zeppelin'],
+  ['Layla', 'Derek and the Dominos'], ['Sunshine of Your Love', 'Cream'],
+  ['Go Your Own Way', 'Fleetwood Mac'], ['Dreams', 'Fleetwood Mac'], ["Don't Stop", 'Fleetwood Mac'],
+  ["Ain't No Mountain High Enough", 'Diana Ross'], ['Upside Down', 'Diana Ross'], ["I'm Coming Out", 'Diana Ross'], ["You Can't Hurry Love", 'The Supremes'],
+  ['Nutbush City Limits', 'Tina Turner'], ['Respect', 'Aretha Franklin'], ['Superstition', 'Stevie Wonder'],
+  ["(I Can't Get No) Satisfaction", 'The Rolling Stones'], ['Dancing Queen', 'ABBA'], ["Don't Stop Me Now", 'Queen'], ['Heart of Glass', 'Blondie'], ['Teenage Kicks', 'The Undertones'],
+  // 80s and 90s
   ['The Best', 'Tina Turner'], ["What's Love Got to Do with It", 'Tina Turner'],
-  ['Believe', 'Cher'], ['If I Could Turn Back Time', 'Cher'],
-  ["I'm Coming Out", 'Diana Ross'], ['Chain Reaction', 'Diana Ross'],
-  ['So What', 'P!nk'], ['Get the Party Started', 'P!nk'],
-  ["Don't Stop Movin'", 'S Club 7'], ['Reach', 'S Club 7'],
+  ['I Wanna Dance with Somebody', 'Whitney Houston'], ['How Will I Know', 'Whitney Houston'], ['I Will Always Love You', 'Whitney Houston'],
+  ['If I Could Turn Back Time', 'Cher'], ['The Shoop Shoop Song', 'Cher'], ['Believe', 'Cher'], ['Chain Reaction', 'Diana Ross'],
+  ["Livin' on a Prayer", 'Bon Jovi'], ['Basket Case', 'Green Day'], ['...Baby One More Time', 'Britney Spears'],
+  // A few from the 2000s
+  ['Reach', 'S Club 7'], ["Don't Stop Movin'", 'S Club 7'], ['Get the Party Started', 'P!nk'], ['In Too Deep', 'Sum 41'], ['Misery Business', 'Paramore'],
 ];
 
 // Out-of-copyright carols as [note:beats]. The TV plays them with made-up instruments, so there are no recordings.
