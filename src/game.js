@@ -102,11 +102,11 @@ export function build(state) {
   if (people.length >= 3) round('who', whoSteps(state, state.rehearsal ? 2 : 8));
 
   if (people.length >= 2) {
-    // Everyone DJs twice: one Christmas song and one of the family's favourites. Wrong answers come from the same list.
+    // At least eight songs, so four players DJ twice each and two players four times. Half are Christmas songs, half the family's favourites. Wrong answers come from the same list.
     const oneEach = list => list.filter((h, i) => list.findIndex(x => x[1] === h[1]) === i); // never the same artist twice
     const pools = shuffle([set.hits, set.classics]).map(pool => ({ pool, songs: oneEach(shuffle(pool)) }));
     const order = realFirst(shuffle(people));
-    const turns = state.rehearsal ? order.slice(0, 2).map((dj, n) => [dj, n % 2]) : [0, 1].flatMap(go => order.map((dj, n) => [dj, (n + go) % 2]));
+    const turns = state.rehearsal ? order.slice(0, 2).map((dj, n) => [dj, n % 2]) : Array.from({ length: Math.max(2, Math.ceil(8 / order.length)) }, (_, go) => go).flatMap(go => order.map((dj, n) => [dj, (n + go) % 2]));
     round('dj', turns.map(([dj, p]) => djStep(pools[p].pool, pools[p].songs.shift(), dj)));
   }
 
