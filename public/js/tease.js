@@ -5,6 +5,33 @@ let said = [], about = '', heard = [];
 // Like pick, but works through the whole list before repeating a joke.
 const turn = (name, list) => { const left = list.map((l, i) => [l, `${name}${i}`]).filter(x => !heard.includes(x[1])); if (!left.length) heard = heard.filter(h => !h.startsWith(name)); const x = left.length ? pick(left) : [pick(list), '']; heard.push(x[1]); return x[0]; };
 
+// ---------- The family ----------
+// Only used when that person is playing. '' is for the dogs' own stories.
+const FAMILY = {
+  david: [['g', 'David is not asleep. He is resting his eyes. Loudly.', 'happy', 'smug'], ['a', 'David! David! Are you AWAKE? I will lick your face to check!', 'happy', 'smug'], ['g', 'If David nods off, nobody move. It is the best lap in the house.', 'idle', 'smug'], ['g', 'David and I share a hobby. It is lying down.', 'happy', 'smug']],
+  ashliegh: [['g', 'Ash is not Tina Turner. We have all tried to tell her.', 'happy', 'smug'], ['a', 'Ash is SIMPLY THE LOUDEST!', 'happy', 'smug'], ['g', 'Somebody hide the hairbrush. Ash is about to do Tina.', 'shock', 'smug'], ['a', 'When Ash does Tina Turner I howl. That is called HARMONY!', 'happy', 'shock']],
+  michelle: [['a', 'Shell has HAM! I mean, Shell has nothing! Look away!', 'shock', 'smug'], ['g', 'I sit next to Shell for her personality. And the ham.', 'happy', 'smug'], ['a', 'I love you all the same! But Shell has ham, so Shell is first!', 'happy', 'smug'], ['g', 'Shell, under the table. Usual place. Bring the ham. Come alone.', 'shock', 'smug']],
+  matthew: [['g', 'Matt is here, and it is still today. We are very proud.', 'happy', 'smug'], ['a', 'Matt was only a BIT late! He is getting SO good at it!', 'happy', 'smug'], ['g', 'We told Matt this started an hour ago. That is why he is on time.', 'happy', 'smug']],
+  '': [['a', 'Has anyone lost a sock? No reason! No reason at ALL!', 'shock', 'smug'], ['g', 'Ava is the national sock stealing champion. Count your feet.', 'happy', 'smug'], ['a', 'I did not steal your sock. I am looking after it. Forever.', 'happy', 'smug'], ['g', 'Whoever wins gets a kiss. Whoever loses gets a kiss. You are all getting a kiss.', 'happy', 'happy'], ['a', 'Gracie gives the most kisses in the WORLD! Shut your mouth when she does it!', 'happy', 'happy'], ['g', 'I have not kissed anybody for four minutes. Who is ready?', 'idle', 'happy']],
+};
+const here = (S, id) => S.players.some(p => p.id === id);
+function family(S) {
+  const all = Object.entries(FAMILY).filter(([id]) => !id || here(S, id)).flatMap(([id, lines]) => lines.map((line, i) => ({ key: `fam-${id}${i}`, line }))).filter(x => !heard.includes(x.key));
+  if (!all.length) return null;
+  const x = pick(all);
+  heard.push(x.key);
+  return x.line;
+}
+// The moments that were made for somebody.
+function moment(S) {
+  if (S.phase !== 'reveal' || S.kind === 'who' || S.kind === 'final') return null;
+  if (S.kind === 'dj' && /Tina Turner/.test(S.q.fact) && here(S, 'ashliegh')) return turn('tina', [['g', 'By Tina Turner. Not by Ash. I know it is easy to get confused.', 'happy', 'smug'], ['a', 'ASH! They are playing YOUR song! Do the LEGS!', 'happy', 'smug']]);
+  const slow = id => S.players.find(p => p.id === id && p.id !== S.dj && p.connected && p.choice === null);
+  if (slow('david')) return turn('zzz', [['g', 'No answer from David. Somebody hold a mirror under his nose.', 'shock', 'smug'], ['a', 'DAVID! WAKE UP! There was a QUESTION!', 'shock', 'smug']]);
+  if (slow('matthew')) return turn('tardy', [['g', 'Matt’s answer is on its way. It is just leaving the house now.', 'happy', 'smug'], ['a', 'Matt was late! But less late than LAST time!', 'happy', 'smug']]);
+  return null;
+}
+
 function reveal(S) {
   const out = [], add = (key, who, ...lines) => out.push({ key, who, line: pick(lines) });
   const P = S.players, played = P.filter(p => p.id !== S.dj && p.id !== S.q.author), right = played.filter(p => p.choice === S.q.correct), wrong = played.filter(p => p.choice !== null && p.choice !== S.q.correct), late = played.filter(p => p.choice === null && p.connected);
@@ -68,6 +95,10 @@ const reviews = S => {
 // Something to say about somebody, or null for one of the usual lines. Never the same joke twice running, and it shares the teasing out.
 export function tease(S) {
   let list;
+  const special = moment(S);
+  if (special) return special;
+  // Never while people are guessing whose secret it is: it could give someone away.
+  if (S.phase === 'standings' ? Math.random() < .5 : ['ask', 'ready', 'intro', 'drawReveal'].includes(S.phase) && S.kind !== 'who' && S.kind !== 'final' && !S.tune && Math.random() < .22) { const line = family(S); if (line) return line; }
   if (S.phase === 'gallery') list = reviews(S).map(line => ({ key: line[1].slice(-24), who: '', line }));
   else if (S.phase === 'dare') {
     const n = S.players.find(p => p.id === S.dare.id)?.name || 'You';

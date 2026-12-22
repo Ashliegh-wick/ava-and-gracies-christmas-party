@@ -97,7 +97,10 @@ export const PORKIES = [
   ["Rudolph is in the original poem, 'Twas the Night Before Christmas.", false, 'He was invented for an American shop in 1939, more than 100 years later.'],
   ['Astronauts on Apollo 8 ate turkey and gravy for Christmas dinner on the way back from the moon.', true, 'If they dropped any, it just floated there. Heaven.'],
   ['By law, a Christmas pudding must have twelve ingredients.', false, 'No law at all, though tradition says thirteen.'],
-  ['Queen Victoria was given a dog by Santa Claus.', false, 'She had plenty of dogs, but no paperwork from the North Pole.'],
+  ['Dogs sleep less than people do.', false, 'They manage about twelve hours a day. David is catching up.'],
+  ['Ham is a healthy treat for dogs.', false, 'It is very salty, so only a tiny bit, Shell. Gracie would like a second opinion.'],
+  ['Tina Turner became a Swiss citizen.', true, 'In 2013. Ash has not applied yet.'],
+  ['Dogs often pick socks to steal because they smell of their favourite people.', true, 'So Ava is not a thief. She is a fan.'],
   ['Labradors were once used to help fishermen in Canada.', true, 'They hauled in nets and lines. These days Gracie hauls in crisps.'],
 ];
 
