@@ -138,3 +138,8 @@ html, body { height: 100%; background: #120f14; overflow: hidden; }
 .tick { width: 42px; height: 42px; margin-left: auto; flex: none; animation: pop .4s cubic-bezier(.2,1.6,.4,1) both; } .tick circle { fill: #d9e8d3; } .tick path { fill: none; stroke: #1b5e3a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .seats.many { gap: 10px; } .seats.many .seat { min-height: 62px; padding: 5px 16px; } .seats.many .seat b { font-size: 25px; }
 .feed .yes { background: var(--gold); } .drawpts { display: flex; flex-direction: column; gap: 9px; } .drawpts div { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 24px; } .drawpts .bauble { --s: 38px; } .drawpts b { margin-left: auto; font-family: var(--display); font-weight: 400; }
+
+/* the band */
+.dog .wide { display: none; } .dog.open .wide { display: inline; } .dog.open .shut { display: none; } .dog .buzz { opacity: 0; }
+#dogs .nt { position: absolute; bottom: 120px; width: 34px; z-index: 3; color: var(--c); animation: note 1.25s ease-out both; } .nt svg { display: block; width: 100%; fill: var(--c); stroke: var(--c); stroke-width: 2.6; overflow: visible; filter: drop-shadow(0 2px 0 rgba(0,0,0,.45)); } .nt path { fill: none; }
+@keyframes note { 0% { transform: scale(.3); opacity: 0; } 20% { opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), -120px) rotate(var(--r)); opacity: 0; } }

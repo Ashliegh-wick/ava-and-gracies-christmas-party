@@ -1,5 +1,6 @@
 import { esc, fmt, LETTERS, store, bauble, clock, connect, countUp, createBoard, keepAwake, announce } from './common.js';
 import { ava, gracie } from './dogs.js';
+import { duo, strike } from './band.js';
 import { audio, sfx, music, playTune, stopTune, BAND_NAMES } from './audio.js';
 import { wrap } from './paper.js';
 import { addBots, dismissBots } from './bots.js';
@@ -51,7 +52,8 @@ function say(key) {
   const list = LINES[key] || LINES.quiz;
   const n = (used[key] = ((used[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length);
   const [who, text, a, g] = list[n];
-  dogs.innerHTML = `<p class="bubble label ${who}"><small>${who === 'a' ? 'Ava' : 'Gracie'}</small>${esc(text)}</p><div class="duo">${ava(a)}${gracie(a === 'toy' ? 'puppy' : g === 'idle' ? 'blep' : g)}</div>`;
+  const band = S?.kind !== 'carol' ? null : S.phase === 'intro' ? 'all' : ['ask', 'reveal'].includes(S.phase) ? S.tune?.band : null;
+  dogs.innerHTML = `<p class="bubble label ${who}"><small>${who === 'a' ? 'Ava' : 'Gracie'}</small>${esc(text)}</p><div class="duo">${duo(a, g, band)}</div>`;
   dogs.querySelector(who === 'a' ? '.ava' : '.gracie').classList.add('talk');
 }
 
@@ -190,7 +192,7 @@ function speak(prev) {
 }
 
 function noise(prev) {
-  if (S.phase === 'ask' && S.tune && S.pausedLeft === null) playTune(S.tune, Math.max(0, (S.length - clock.left(S)) / 1000 - 1)); else stopTune();
+  if (S.phase === 'ask' && S.tune && S.pausedLeft === null) playTune(S.tune, Math.max(0, (S.length - clock.left(S)) / 1000 - 1), (i, d, high) => S?.tune && strike(dogs, S.tune.band, i, d, high)); else stopTune();
   music(['lobby', 'intro', 'standings', 'bet'].includes(S.phase) && S.pausedLeft === null);
   if (!prev) return;
   if ((S.phase === 'ask' && !S.tune && S.kind !== 'dj') || S.phase === 'draw') sfx.go();

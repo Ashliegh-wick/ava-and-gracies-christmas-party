@@ -55,21 +55,30 @@ const BAND = {
 };
 export const BAND_NAMES = { musicbox: 'Ava on the music box', bells: 'Gracie on the handbells', arcade: 'Ava on the games console', kazoo: 'Gracie on the kazoo', dogs: 'Ava and Gracie on vocals' };
 
+let beats = [];
 export function stopTune() {
+  beats.forEach(clearTimeout); beats = [];
   if (tuneBus) { const b = tuneBus; tuneBus = null; b.gain.setTargetAtTime(0, ctx.currentTime, 0.05); setTimeout(() => b.disconnect(), 400); }
 }
 // Plays the carol twice. `skip` is how many seconds in we already are, after a page refresh.
-export function playTune({ bpm, notes, band }, skip = 0) {
+// `onNote` is called as each note sounds (even with the sound off) so the dogs can play along.
+export function playTune({ bpm, notes, band }, skip = 0, onNote = null) {
   stopTune();
-  if (!audio.ready || muted) return;
-  tuneBus = ctx.createGain(); tuneBus.connect(out);
+  const loud = audio.ready && !muted;
+  if (loud) { tuneBus = ctx.createGain(); tuneBus.connect(out); }
+  const pitch = notes.split(' ').map(n => hz(n.split(':')[0])).sort((a, b) => a - b), middle = pitch[pitch.length >> 1];
+  let count = 0;
   const beat = 60 / bpm;
   let t = 0.6;
   for (let go = 0; go < 2; go++) {
     for (const n of notes.split(' ')) {
       const [name, len] = n.split(':');
       const d = Number(len || 1) * beat;
-      if (t >= skip) BAND[band](tuneBus, hz(name), ctx.currentTime + t - skip, d);
+      if (t >= skip) {
+        const f = hz(name), i = count++;
+        if (loud) BAND[band](tuneBus, f, ctx.currentTime + t - skip, d);
+        if (onNote && f) beats.push(setTimeout(onNote, (t - skip) * 1000, i, d, f >= middle));
+      }
       t += d;
     }
     t += 1.2;
