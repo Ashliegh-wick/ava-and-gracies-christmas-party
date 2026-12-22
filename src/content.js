@@ -98,7 +98,7 @@ export const PORKIES = [
   ['Astronauts on Apollo 8 ate turkey and gravy for Christmas dinner on the way back from the moon.', true, 'If they dropped any, it just floated there. Heaven.'],
   ['By law, a Christmas pudding must have twelve ingredients.', false, 'No law at all, though tradition says thirteen.'],
   ['Dogs sleep less than people do.', false, 'They manage about twelve hours a day. David is catching up.'],
-  ['Ham is a healthy treat for dogs.', false, 'It is very salty, so only a tiny bit, Shell. Gracie would like a second opinion.'],
+  ['Lurpak is named after an ancient musical instrument.', true, 'The lur, a big bronze horn from Denmark. Ava and Gracie just call it the good stuff, Shell.'],
   ['Tina Turner became a Swiss citizen.', true, 'In 2013. Ash has not applied yet.'],
   ['Dogs often pick socks to steal because they smell of their favourite people.', true, 'So Ava is not a thief. She is a fan.'],
   ['Labradors were once used to help fishermen in Canada.', true, 'They hauled in nets and lines. These days Gracie hauls in crisps.'],
