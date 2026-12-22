@@ -88,7 +88,7 @@ export function gracie(mood = 'blep') {
   <g transform="translate(-14 0)"><g class="earL">${gracieEar}</g></g>${mirror(`<g transform="translate(-14 0)"><g class="earR2">${gracieEar}</g></g>`)}
   ${eye(115, 122, 11.5, '#b8652b', '#5c2a10', m, '#1b1820', look)}${eye(185, 122, 11.5, '#b8652b', '#5c2a10', m, '#1b1820', look)}
   ${nose(150, 166, 1.12, '#575160')}
-  ${mood === 'blep' ? '<path d="M141 201q10 6 21 0c2 8 2 13 0 18-3 8-16 8-19 0-2-5-3-10-2-18z" fill="#ee8794"/><path d="M152 205q1 6 0 11" fill="none" stroke="#d0606f" stroke-width="2.500" stroke-linecap="round"/>' : ''}${mouth(150, 197, m, '#7d7686', 28)}
+  ${mood === 'blep' ? '<path d="M142 206.500q4-1.500 8-6.500 4 5 9 6.500c2 6 2 11 0 16-3 7-15 7-18 0-1-5-1-10 1-16z" fill="#ee8794"/><path d="M152 205q1 6 0 11" fill="none" stroke="#d0606f" stroke-width="2.500" stroke-linecap="round"/>' : ''}${mouth(150, 197, m, '#7d7686', 28)}
   ${strokes(['M118 188l-32 6', 'M120 195l-28 14', 'M182 188l32 6', 'M180 195l28 14'], '#8d8697', 1.2, 'opacity=".7"')}
   ${crown('#8fd0ff', '#4c9fe0', 148, 57, 5, 92)}
   </g>
