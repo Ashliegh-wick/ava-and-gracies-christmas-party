@@ -17,7 +17,9 @@ test('content is complete and well formed', () => {
     assert.ok(x.text.length < 130, x.text);
   }
   for (const t of [...c.CAROLS, ...c.REHEARSAL.carols]) for (const n of t.notes.split(' ')) assert.match(n, /^[A-G]#?[3-6](:\d*\.?\d+)?$/, `${t.name} ${n}`);
-  assert.equal(new Set(c.HITS.map(h => h[0])).size, c.HITS.length);
+  const songs = [...c.HITS, ...c.CLASSICS];
+  assert.equal(new Set(songs.map(h => h[0])).size, songs.length);
+  assert.ok(songs.every(h => h.length === 2 && h[1]));
 });
 
 test('a full four-player game runs to the end, everyone draws and DJs once', () => {
@@ -55,6 +57,9 @@ test('a full four-player game runs to the end, everyone draws and DJs once', () 
     assert.equal(s.phase, 'final');
     assert.deepEqual(kinds, { quiz: 10, carol: 6, dj: 4, who: 8, final: 1 });
     assert.equal(new Set(djs).size, 4);
+    const played = s.steps.filter(x => x.song).map(x => x.song.title);
+    assert.equal(new Set(played).size, 4);
+    assert.equal(played.filter(x => c.CLASSICS.some(h => h[0] === x)).length, 2);
     assert.equal(new Set(drawers).size, 4);
     assert.ok(Object.values(s.players).every(p => p.score >= 0));
   }
@@ -148,7 +153,7 @@ test('pausing freezes the clock, and small groups still work', () => {
 });
 
 test('the rehearsal shares nothing with the real game', () => {
-  const real = new Set([...c.QUIZ.flat().map(x => x.text), ...c.HITS.map(h => h[0]), ...c.CAROLS.map(x => x.name), ...c.WORDS]);
+  const real = new Set([...c.QUIZ.flat().map(x => x.text), ...c.HITS.map(h => h[0]), ...c.CLASSICS.map(h => h[0]), ...c.CAROLS.map(x => x.name), ...c.WORDS]);
   const r = c.REHEARSAL;
-  for (const x of [...r.quiz.flat().map(x => x.text), ...r.hits.map(h => h[0]), ...r.carols.map(x => x.name), ...r.words]) assert.ok(!real.has(x), x);
+  for (const x of [...r.quiz.flat().map(x => x.text), ...r.hits.map(h => h[0]), ...r.classics.map(h => h[0]), ...r.carols.map(x => x.name), ...r.words]) assert.ok(!real.has(x), x);
 });

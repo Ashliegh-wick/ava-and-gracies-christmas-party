@@ -84,7 +84,7 @@ function question(kind, src, extra = {}) {
 }
 
 export function build(state) {
-  const set = state.rehearsal ? content.REHEARSAL : { quiz: content.QUIZ, final: content.FINAL, hits: content.HITS, carols: content.CAROLS, words: content.WORDS };
+  const set = state.rehearsal ? content.REHEARSAL : { quiz: content.QUIZ, final: content.FINAL, hits: content.HITS, classics: content.CLASSICS, carols: content.CAROLS, words: content.WORDS };
   const people = shuffle(Object.keys(state.players));
   const steps = [];
   const round = (kind, items) => {
@@ -103,8 +103,9 @@ export function build(state) {
   }, { tune: { bpm: c.bpm, notes: c.notes, band: bands[n % bands.length] } })));
 
   if (people.length >= 2) {
-    const songs = shuffle(set.hits);
-    round('dj', shuffle(people).slice(0, state.rehearsal ? 2 : 6).map((dj, n) => djStep(set.hits, songs[n % songs.length], dj)));
+    // Turns alternate between Christmas songs and all-time hits, in a random order. Wrong answers come from the same list.
+    const pools = shuffle([set.hits, set.classics]).map(pool => ({ pool, songs: shuffle(pool) }));
+    round('dj', shuffle(people).slice(0, state.rehearsal ? 2 : 6).map((dj, n) => djStep(pools[n % 2].pool, pools[n % 2].songs[n >> 1], dj)));
   }
   if (people.length >= 3) round('who', whoSteps(state, state.rehearsal ? 2 : 8));
 
@@ -256,7 +257,8 @@ export function djPlaying(state, id, now) {
 export function djSwap(state, id) {
   const s = step(state);
   if (state.phase !== 'ready' || s.dj !== id) return false;
-  const pool = state.rehearsal ? content.REHEARSAL.hits : content.HITS;
+  const set = state.rehearsal ? content.REHEARSAL : { hits: content.HITS, classics: content.CLASSICS };
+  const pool = [set.hits, set.classics].find(list => list.some(h => h[0] === s.song.title));
   const used = new Set(state.steps.filter(x => x.song).map(x => x.song.title));
   const spare = shuffle(pool.filter(h => !used.has(h[0])))[0];
   if (!spare) return false;

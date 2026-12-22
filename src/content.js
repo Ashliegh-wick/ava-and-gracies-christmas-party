@@ -105,6 +105,14 @@ export const HITS = [
   ['One More Sleep', 'Leona Lewis'],
 ];
 
+// Party hits that aren't Christmas songs, from the 60s to now. Half the DJ turns come from here.
+export const CLASSICS = [
+  ['Dancing Queen', 'ABBA'], ["Don't Stop Me Now", 'Queen'], ['Sweet Caroline', 'Neil Diamond'], ["I'm a Believer", 'The Monkees'], ['Twist and Shout', 'The Beatles'],
+  ['Come On Eileen', 'Dexys Midnight Runners'], ['Livin\' on a Prayer', 'Bon Jovi'], ['Wake Me Up Before You Go-Go', 'Wham!'], ['Tainted Love', 'Soft Cell'], ['Girls Just Want to Have Fun', 'Cyndi Lauper'], ['Take On Me', 'a-ha'],
+  ['Wannabe', 'Spice Girls'], ['Wonderwall', 'Oasis'], ['Common People', 'Pulp'], ['Angels', 'Robbie Williams'], ['Tubthumping', 'Chumbawamba'], ['Reach', 'S Club 7'],
+  ['Mr. Brightside', 'The Killers'], ['Crazy in Love', 'Beyoncé'], ['I Bet You Look Good on the Dancefloor', 'Arctic Monkeys'], ['Rolling in the Deep', 'Adele'], ['Uptown Funk', 'Mark Ronson and Bruno Mars'], ['Shake It Off', 'Taylor Swift'], ['Happy', 'Pharrell Williams'],
+];
+
 // Out-of-copyright carols as [note:beats]. The TV plays them with made-up instruments, so there are no recordings.
 export const CAROLS = [
   { name: 'Deck the Halls', bpm: 150, notes: 'G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5 B4 C5:2 G5:1.5 F5:.5 E5 D5 C5 D5 E5 C5 D5:.5 E5:.5 F5:.5 D5:.5 E5:1.5 D5:.5 C5 B4 C5:2' },
@@ -137,6 +145,7 @@ export const REHEARSAL = {
   ]],
   final: [{ topic: 'Snowmen', ...q('What is a snowman’s nose usually made from?', ['A carrot', 'A courgette', 'A crayon', 'A candle'], 'In this house it lasts about four seconds.') }],
   hits: [['Frosty the Snowman', 'The Ronettes'], ['Feliz Navidad', 'José Feliciano'], ['Let It Snow! Let It Snow! Let It Snow!', 'Dean Martin'], ['Winter Wonderland', 'Tony Bennett']],
+  classics: [['Stayin\' Alive', 'Bee Gees'], ['Karma Chameleon', 'Culture Club'], ['Parklife', 'Blur'], ['Valerie', 'Mark Ronson and Amy Winehouse']],
   carols: [
     { name: 'Jingle Bells', bpm: 180, notes: 'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 E4 D4 D4 E4 D4:2 G4:2' },
     { name: 'Silent Night', bpm: 110, notes: 'G4:1.5 A4:.5 G4 E4:3 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3' },
