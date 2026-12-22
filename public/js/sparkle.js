@@ -59,3 +59,12 @@ const runGracie = `<svg class="runner run-gracie" viewBox="0 0 320 200" aria-hid
     <path d="M232 32l-2-26 13 12 9-18 10 18 13-10-4 26q-20-8-39-2z" fill="#8fd0ff"/></g></svg>`;
 
 export const dash = () => `<div class="dash" aria-hidden="true">${runAva}${runGracie}</div>`;
+
+const squirrel = `<svg class="runner run-squirrel" viewBox="0 0 170 130" aria-hidden="true">
+  <path d="M62 92C30 96 8 74 14 44 18 20 46 8 60 26c8 12-4 20-10 16 2 14 14 22 26 34z" fill="#c4561d"/><path d="M56 84C36 82 24 64 28 46c4-12 14-14 20-10" fill="none" stroke="#e88545" stroke-width="7" stroke-linecap="round"/>
+  <path d="M58 92c4-22 26-30 46-26 12 2 18 12 14 24-4 14-20 18-36 16-14 0-26-4-24-14z" fill="#d8692a"/><path d="M86 104c12 2 26 0 30-12-8 2-20 2-30 12z" fill="#fbe6cf"/>
+  <g class="leg near2" style="transform-origin:78px 98px"><path d="M72 94h14l-4 20h12v7H68z" fill="#b34c16"/></g><g class="leg near1" style="transform-origin:108px 96px"><path d="M102 92h12l4 20h10v7h-18z" fill="#b34c16"/></g>
+  <path d="M112 62l4-20 12 14z" fill="#c4561d"/><ellipse cx="128" cy="68" rx="21" ry="17" fill="#d8692a"/><path d="M136 80c6 0 12-4 13-9-6 0-12 2-13 9z" fill="#fbe6cf"/><circle cx="132" cy="63" r="4.500" fill="#1a0d06"/><circle cx="133.500" cy="61.500" r="1.500" fill="#fff"/><circle cx="149" cy="68" r="3" fill="#1a0d06"/>
+  <path d="M140 84c0-8 16-8 16 0z" fill="#6b4019"/><path d="M141 84h14c0 10-5 14-7 15-2-1-7-5-7-15z" fill="#b9813f"/>
+</svg>`;
+export const chase = () => `<div class="dash chase" aria-hidden="true">${squirrel}${runAva}</div>`;

@@ -71,7 +71,7 @@ function render(next) {
   if (!S.me) return;
   if (editing && S.phase === 'lobby') return; // don't wipe what they're typing
   editing = false;
-  const key = [S.phase, S.i, S.pausedLeft !== null, S.phase === 'ask' ? S.mine : '', S.phase === 'bet' ? S.bet : '', S.phase === 'ready' ? `${S.song?.title}${S.cued}` : '', S.phase === 'draw' ? S.canGuess : '', S.phase === 'lobby' ? S.secretsDone : ''].join('|');
+  const key = [S.phase, S.i, S.pausedLeft !== null, S.phase === 'ask' ? S.mine : '', S.phase === 'bet' ? S.bet : '', S.phase === 'ready' ? `${S.song?.title}${S.cued}` : '', S.phase === 'draw' ? S.canGuess : '', S.phase === 'lobby' ? S.secretsDone : '', S.dare?.done].join('|');
   header();
   if (key === shown) return patch();
   shown = key; sure = 0;
@@ -86,13 +86,13 @@ function render(next) {
   if (prev && prev.phase !== S.phase && S.me.gain > 0 && ['reveal', 'drawReveal'].includes(S.phase)) setTimeout(() => burst(main, main.querySelector('.dog'), 14, 95), 250);
   if (prev && prev.phase !== S.phase) {
     if (S.phase === 'reveal') buzz(S.me.gain > 0 ? [40, 60, 40] : 80);
-    if (S.phase === 'ready' && S.song) buzz([100, 80, 100]);
+    if (S.phase === 'ready' && S.song || S.dare?.id === S.me.id) buzz([100, 80, 100]);
     if (S.phase === 'draw' && S.word) buzz([100, 80, 100]);
     if (S.phase === 'ask') announce(S.q.text);
   }
 }
 function header() {
-  top.innerHTML = `${bauble(S.me)}<span>${esc(S.me.name)}</span><span class="pts">${S.phase === 'lobby' ? '' : fmt(S.me.score)}</span>${(['ask', 'draw', 'bet'].includes(S.phase) || S.song && S.phase === 'ready') && S.pausedLeft === null ? '<span class="clock" id="clock"></span>' : ''}`;
+  top.innerHTML = `${bauble(S.me)}<span>${esc(S.me.name)}</span><span class="pts">${S.phase === 'lobby' ? '' : fmt(S.me.score)}</span>${(['ask', 'draw', 'bet'].includes(S.phase) || S.dare?.done === null || S.song && S.phase === 'ready') && S.pausedLeft === null ? '<span class="clock" id="clock"></span>' : ''}`;
   tickClock();
 }
 function footer() {
@@ -142,6 +142,14 @@ const screens = {
     set(`<div class="peek">${g > 0 ? ava('happy') : gracie(S.mine === null ? 'smug' : 'shock')}</div><div class="label result ${g < 0 ? 'bad' : ''}"><h1>${title}</h1>${g ? `<p class="gain">${g > 0 ? '+' : '−'}${fmt(Math.abs(g))}</p>` : ''}<p>${ok && !S.isDj ? '' : 'It was '}<b>${esc(q.options[q.correct])}</b></p></div>`, true);
   },
   standings() { set(`<div class="label"><h1>${S.me.rank === 1 ? 'You’re in the lead!' : `You’re ${['', '1st', '2nd', '3rd', '4th', '5th', '6th'][S.me.rank]}`}</h1>${S.players.map(p => `<div class="rank">${bauble(p)}<span>${esc(p.name)}</span><span>${fmt(p.score)}</span></div>`).join('')}</div>`, true); },
+  dare() {
+    const { id, text, done, prize } = S.dare, mine = id === S.me.id;
+    if (done !== null) return wait(done ? ava('happy') : gracie('smug'), done ? 'Good human!' : 'No shame in it', done ? `${mine ? 'You' : nm(id)} earned ${prize} points.` : 'The dogs would have said no too.');
+    if (!mine) return wait(gracie('smug'), `Dog dare for ${nm(id)}!`, 'Watch closely. Cheering is allowed.');
+    set(`<div class="label result"><p><b>Dog dare!</b></p><h1 style="font-size:34px">${esc(text)}</h1></div><button class="btn gold" data-dare="1">I did it! +${prize}</button><button class="link" data-dare="0">I’d rather not</button>`, true);
+  },
+  gallery() { const p = S.picture; wait(gracie('smug'), `“${esc(p.word[0].toUpperCase() + p.word.slice(1))}”`, `by ${p.drawer === S.me.id ? 'you, the artist' : nm(p.drawer)}. Eyes on the TV.`); },
+  award() { const a = S.award, mine = a.id === S.me.id; wait(mine ? ava('happy') : gracie('blep'), mine ? `You won ${esc(a.title)}!` : esc(a.title), mine ? esc(a.why) : `goes to ${nm(a.id)}. Give them a clap.`); },
   bet() {
     set(`<div class="on stack"><p>The last question is about</p><h1>${esc(S.topic)}</h1><p><b>Right: you win your bet. Wrong: you lose it.</b></p></div><div class="bets">${S.bets.map((b, i) => `<button class="label ${S.bet === b ? 'mine' : ''}" data-bet="${i}"><b>${fmt(b)}</b>${['Play it safe', 'A nibble', 'Half', 'The lot!'][i]}</button>`).join('')}</div>${S.bet !== null ? '<p class="on" style="text-align:center"><b>Bet placed.</b> You can still change it until everyone is in.</p>' : ''}`, true);
   },
@@ -179,6 +187,8 @@ document.addEventListener('click', e => {
     if (conn.send({ type: 'answer', choice: Number(c.dataset.choice) })) { buzz(30); render({ ...S, mine: Number(c.dataset.choice) }); }
     return;
   }
+  const da = e.target.closest('[data-dare]');
+  if (da) { conn.send({ type: 'dare', ok: da.dataset.dare === '1' }); buzz(30); return; }
   const b = e.target.closest('[data-bet]');
   if (b) { conn.send({ type: 'bet', n: Number(b.dataset.bet) }); buzz(30); return; }
   const d = e.target.closest('[data-do]')?.dataset.do;

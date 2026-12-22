@@ -7,6 +7,7 @@ const TILES = {
   lobby: bone(30, 32, -30) + star(90, 30, 1.5) + star(30, 92, 1.5) + paw(90, 90, 18),
   quiz: star(30, 30, 2) + star(90, 90, 2) + '<circle cx="90" cy="30" r="6"/><circle cx="30" cy="90" r="6"/>',
   carol: note(30, 32) + star(90, 30, 1.2) + star(30, 90, 1.2) + note(90, 92),
+  porkies: '<path d="M12 34q8-16 26-12 16 4 20 12-4 12-20 14-18 2-26-14zM72 94q8-16 26-12 16 4 20 12-4 12-20 14-18 2-26-14z"/>' + star(92, 32, 1.4) + star(32, 94, 1.4),
   dj: '<path d="M0 40L40 0H80L0 80zM40 120L120 40V80L80 120z"/>',
   who: paw(32, 32, -18) + paw(92, 92, 22),
   draw: '<path d="M0 30q15-24 30 0t30 0 30 0 30 0M0 90q15-24 30 0t30 0 30 0 30 0" fill="none" stroke="#000" stroke-width="9"/>',

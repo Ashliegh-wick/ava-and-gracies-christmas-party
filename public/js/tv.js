@@ -4,7 +4,8 @@ import { duo, strike } from './band.js';
 import { audio, sfx, music, playTune, stopTune, BAND_NAMES } from './audio.js';
 import { wrap } from './paper.js';
 import { addBots, dismissBots } from './bots.js';
-import { lights, snow, burst, dash } from './sparkle.js';
+import { lights, snow, burst, dash, chase } from './sparkle.js';
+import { tease } from './tease.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), screen = $('screen'), dogs = $('dogs'), over = $('over');
@@ -27,6 +28,7 @@ const LINES = {
   home: [['a', 'You came! You CAME! Is one of you holding cheese?', 'happy', 'idle'], ['g', 'I was asleep. This had better be good.', 'happy', 'smug']],
   lobby: [['a', 'I brought my orange thing! Phones out, everyone.', 'toy', 'idle'], ['g', 'Take your time. I have a sofa to warm up.', 'idle', 'smug']],
   quiz: [['a', 'I know this one! Is it ball?', 'happy', 'idle'], ['g', 'I could tell you. I choose not to.', 'idle', 'smug'], ['a', 'Ooh. Think. Think. Squirrel. Think.', 'shock', 'idle'], ['g', 'Take a guess. It is what Ava does.', 'idle', 'smug'], ['a', 'No looking at other people’s phones. I can see you.', 'smug', 'idle'], ['g', 'I will accept bribes. Turkey based.', 'idle', 'smug'], ["a", "My tail has a theory. My tail is often wrong.", "happy", "smug"], ["g", "Do hurry. Some of us have a nap booked.", "idle", "smug"]],
+  porkies: [['a', 'I never lie! I ate the ham! See?', 'happy', 'smug'], ['g', 'I have a very honest face. Look at it.', 'idle', 'smug'], ['a', 'It is true! Or it is not! I am so EXCITED!', 'happy', 'smug'], ['g', 'Would I lie to you? For a sausage, yes.', 'idle', 'smug'], ['g', 'I am not blinking. That is just how I sit.', 'idle', 'idle']],
   carol: [['a', 'This is my BEST playing.', 'happy', 'smug'], ['g', 'We rehearsed for nearly four minutes.', 'happy', 'smug'], ['g', 'Please hold your applause. And your ears.', 'idle', 'smug'], ["a", "I only know one note, but I know it LOUD.", "happy", "shock"], ["g", "The neighbours have been warned.", "idle", "smug"]],
   dj: [['a', 'TUUUUNE!', 'happy', 'happy'], ['g', 'Dancing is allowed. Dad dancing is encouraged.', 'happy', 'smug'], ['a', 'My tail is doing the beat!', 'happy', 'idle'], ["g", "I have heard worse. From Ava. This morning.", "shock", "smug"], ["a", "I am going to howl the chorus!", "happy", "shock"], ["g", "Someone is humming. Someone should stop.", "idle", "smug"], ["a", "Spin me round! Actually no, I get sick.", "shock", "idle"], ["g", "My paw is tapping. Tell no one.", "happy", "idle"]],
   ready: [['g', 'No pressure. We are only all staring at you.', 'idle', 'smug'], ['a', 'Turn it up! Turn it UP!', 'happy', 'idle'], ["a", "Is it the squeaky song? I love the squeaky song.", "happy", "idle"], ["g", "Take your time. In dog years, I have been waiting a week.", "idle", "smug"], ["a", "Do you need help? I have paws!", "happy", "smug"], ["g", "Somewhere, a volume button is being pressed the wrong way.", "idle", "smug"], ["a", "Quick, everyone, stretch your legs! I have four!", "happy", "idle"], ["g", "If an advert plays, we all pretend it is the song.", "idle", "smug"]],
@@ -48,11 +50,11 @@ const LINES = {
   end: [['a', 'BEST. PARTY. EVER. Again! Again!', 'happy', 'happy'], ['g', 'Well played. Now, about that turkey.', 'happy', 'smug']],
 };
 const used = {};
-function say(key) {
-  const list = LINES[key] || LINES.quiz;
-  const n = (used[key] = ((used[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length);
+function say(key, special = null) {
+  const list = special ? [special] : LINES[key] || LINES.quiz;
+  const n = special ? 0 : (used[key] = ((used[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length);
   const [who, text, a, g] = list[n];
-  const band = S?.kind !== 'carol' ? null : S.phase === 'intro' ? 'all' : ['ask', 'reveal'].includes(S.phase) ? S.tune?.band : null;
+  const band = S?.phase === 'gallery' ? 'critic' : S?.kind !== 'carol' ? null : S.phase === 'intro' ? 'all' : ['ask', 'reveal'].includes(S.phase) ? S.tune?.band : null;
   dogs.innerHTML = `<p class="bubble label ${who}"><small>${who === 'a' ? 'Ava' : 'Gracie'}</small>${esc(text)}</p><div class="duo">${duo(a, g, band)}</div>`;
   dogs.querySelector(who === 'a' ? '.ava' : '.gracie').classList.add('talk');
 }
@@ -109,7 +111,7 @@ function host({ pin, hostKey, rehearsal, bots }) {
 const P = id => S.players.find(p => p.id === id);
 const inkName = p => esc(p?.name || 'Someone');
 
-const keyOf = () => `${S.phase}:${S.i}${S.cued ? ':cued' : ''}`;
+const keyOf = () => `${S.phase}:${S.i}${S.cued ? ':cued' : ''}${S.dare ? `:${S.dare.done}` : ''}`;
 function render(next) {
   const prev = S;
   S = next;
@@ -133,18 +135,24 @@ function render(next) {
   board?.destroy(); board = null;
   screen.className = S.phase.startsWith('draw') ? 'wide' : '';
   $('top').innerHTML = topBar();
-  const snowy = ['lobby', 'intro', 'standings', 'final'].includes(S.phase); // not while people are reading a question
+  const snowy = ['lobby', 'intro', 'standings', 'award', 'final'].includes(S.phase); // not while people are reading a question
   if (snowy !== !!$('air').firstChild) $('air').innerHTML = snowy ? snow() : '';
-  screen.innerHTML = ({ lobby, intro, ready, ask, hold: ask, reveal: ask, standings, bet, draw, drawReveal: draw, final })[S.phase]();
+  screen.innerHTML = ({ lobby, intro, ready, ask, hold: ask, reveal: ask, standings, dare, gallery, award, bet, draw, drawReveal: draw, final })[S.phase]();
   if (S.phase === 'draw' || S.phase === 'drawReveal') { if (S.phase === 'draw' && prev && prev.i !== S.i) strokes = []; board = createBoard(screen.querySelector('canvas')); board.set(strokes); }
+  if (S.phase === 'gallery') { board = createBoard(screen.querySelector('canvas')); board.set(S.picture.strokes); }
+  if (S.chase) timers.push(setTimeout(squirrel, 5000));
   if (S.phase === 'lobby') drawQr();
   countUp(screen);
   const won = S.phase === 'reveal' ? S.players.some(p => p.choice === S.q.correct) : S.phase === 'drawReveal' && S.draw.got.length > 0;
   stage.classList.toggle('flash', !!won || S.phase === 'final');
+  if (S.phase === 'award') timers.push(setTimeout(() => burst(stage, screen.querySelector('.rosette'), 20, 230), 500));
+  if (S.dare?.done) burst(stage, screen.querySelector('.dare .bauble'));
   if (won) timers.push(setTimeout(() => burst(stage, screen.querySelector('.opt.yes, .easel .board')), 120));
   if (S.phase === 'final') for (const [n, ms] of [4900, 5600, 6400].entries()) timers.push(setTimeout(() => burst(stage, screen.querySelector('.plinth.r1 .bauble'), 22 + n * 4, 240), ms));
   controls();
+  dogs.classList.remove('gone', 'hush');
   speak(prev);
+  tidy();
   noise(prev);
   if (S.phase !== 'reveal') for (const p of S.players) if (S.phase === 'standings' || S.phase === 'lobby') before[p.id] = p.score;
 }
@@ -152,8 +160,8 @@ function render(next) {
 function topBar() {
   if (S.phase === 'lobby') return '';
   const inRound = ['ask', 'hold', 'reveal', 'ready', 'draw', 'drawReveal'].includes(S.phase);
-  const count = { quiz: 'Question', carol: 'Carol', dj: 'Song', who: 'Secret', draw: 'Drawing', final: '' }[S.kind];
-  return `${inRound || S.phase === 'bet' ? `<b>${esc(S.title)}</b>${count ? `<span>${count} ${S.n} of ${S.of}</span>` : ''}` : ''}<span class="right">${S.rehearsal ? '<span class="badge">Rehearsal</span>' : ''}<span>Join with ${S.pin}</span>${['ask', 'draw', 'bet', 'ready'].includes(S.phase) ? '<span class="clock" id="clock"></span>' : ['intro', 'reveal', 'drawReveal', 'standings'].includes(S.phase) ? '<span class="badge">Next in <b id="nextIn"></b></span>' : ''}</span>`;
+  const count = { quiz: 'Question', carol: 'Carol', porkies: 'Claim', dj: 'Song', who: 'Secret', draw: 'Drawing', final: '' }[S.kind];
+  return `${inRound || S.phase === 'bet' ? `<b>${esc(S.title)}</b>${count ? `<span>${count} ${S.n} of ${S.of}</span>` : ''}` : ''}<span class="right">${S.rehearsal ? '<span class="badge">Rehearsal</span>' : ''}<span>Join with ${S.pin}</span>${['ask', 'draw', 'bet', 'ready'].includes(S.phase) || S.dare && S.dare.done === null ? '<span class="clock" id="clock"></span>' : ['intro', 'reveal', 'drawReveal', 'standings', 'gallery', 'award'].includes(S.phase) ? '<span class="badge">Next in <b id="nextIn"></b></span>' : ''}</span>`;
 }
 
 function patch(prev) {
@@ -173,6 +181,7 @@ function patch(prev) {
   if (S.phase === 'draw') {
     if (S.draw.got.length > prev.draw.got.length) sfx.join();
     $('side').innerHTML = side();
+    tidy();
   }
 }
 
@@ -186,8 +195,8 @@ function speak(prev) {
   }
   if (S.phase === 'hold') key = 'hold';
   if (S.phase === 'drawReveal') key = S.draw.got.length ? 'drawn' : 'undrawn';
-  say(key);
-  const words = { intro: `Round ${S.round}. ${S.title}. ${S.how}`, ask: S.q?.text, reveal: S.q && S.phase === 'reveal' ? `The answer was ${S.q.options[S.q.correct]}.` : '', standings: 'Scores so far.', final: 'Final scores.' }[S.phase];
+  say(key, S.phase === 'final' ? null : tease(S));
+  const words = { intro: `Round ${S.round}. ${S.title}. ${S.how}`, ask: S.q?.text, reveal: S.q && S.phase === 'reveal' ? `The answer was ${S.q.options[S.q.correct]}.` : '', standings: 'Scores so far.', dare: S.dare && `${P(S.dare.id)?.name}, your dare is: ${S.dare.text}`, award: S.award && `${S.award.title}: ${P(S.award.id)?.name}. ${S.award.why}`, final: 'Final scores.' }[S.phase];
   if (words) announce(words);
 }
 
@@ -199,6 +208,9 @@ function noise(prev) {
   if (S.phase === 'hold') sfx.drum(4.2);
   if (S.phase === 'reveal') S.players.some(p => p.choice === S.q.correct) ? sfx.right() : sfx.wrong();
   if (S.phase === 'drawReveal') S.draw.got.length ? sfx.right() : sfx.wrong();
+  if (S.phase === 'dare') S.dare.done === null ? sfx.woof() : S.dare.done ? sfx.right() : sfx.wrong();
+  if (S.phase === 'gallery') sfx.lock();
+  if (S.phase === 'award') sfx.right();
   if (S.phase === 'final') { timers.push(setTimeout(() => sfx.drum(2.4), 2300), setTimeout(() => sfx.fanfare(), 4800), setTimeout(() => sfx.woof(), 6700), setTimeout(() => music(true), 9000)); }
 }
 
@@ -268,6 +280,44 @@ function standings() {
   return `<div class="scores"><h1>Scores so far</h1>${S.players.map((p, i) => `<div class="label row ${p.rank === 1 && p.score ? 'first' : ''}" style="animation-delay:${(S.players.length - i) * .13}s"><span class="pos">${p.rank}</span>${bauble(p)}<span>${esc(p.name)}</span><span class="pts" data-from="${before[p.id] || 0}" data-to="${p.score}">${fmt(p.score)}</span></div>`).join('')}</div>`;
 }
 
+function dare() {
+  const p = P(S.dare.id), { done, text, prize } = S.dare;
+  return `<div class="big-note dare"><span class="no">Dog dare!</span>${bauble(p || { name: '?', colour: '#777' })}<h1>${done === null ? esc(text) : done ? `Good human! +${prize}` : 'No dare, no shame'}</h1><p>${done === null ? `<b>${inkName(p)}</b>, you’re last, so this is yours. Do it for ${prize} points, then tap your phone.` : done ? `${inkName(p)} did it, and we all saw.` : `${inkName(p)} keeps their dignity. For now.`}</p></div>`;
+}
+
+function gallery() {
+  const p = S.picture;
+  return `<div class="gallery"><p class="cap">The Labra-doodle Gallery</p><div class="frame"><canvas aria-label="The drawing"></canvas></div><div class="label plaque"><b>${esc(p.word[0].toUpperCase() + p.word.slice(1))}</b><span>by ${inkName(P(p.drawer))}</span><small>Finger on phone, ${new Date().getFullYear()}</small></div></div>`;
+}
+
+function award() {
+  const p = P(S.award.id), petals = Array.from({ length: 16 }, (_, i) => `<ellipse cx="150" cy="52" rx="27" ry="40" transform="rotate(${i * 22.5} 150 150)" fill="${i % 2 ? '#ffb52e' : '#ffcf5a'}"/>`).join('');
+  return `<div class="award"><div class="rosette"><svg viewBox="0 0 300 390" aria-hidden="true"><path d="M104 220L70 380l44-26 30 34 14-150z" fill="#b52a68"/><path d="M196 220l34 160-44-26-30 34-14-150z" fill="#d9478a"/>${petals}<circle cx="150" cy="150" r="88" fill="#fff7e8"/></svg>${bauble(p || { name: '?', colour: '#777' })}</div><div><p>And the award for</p><h1>${esc(S.award.title)}</h1><p>goes to <b>${inkName(p)}</b></p><p class="label why">${esc(S.award.why)}</p></div></div>`;
+}
+
+// Ava sees a squirrel. There is nothing anyone can do.
+function squirrel() {
+  if (S?.phase !== 'ask' || S.pausedLeft !== null || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  over.innerHTML = chase(); sfx.woof();
+  dogs.classList.add('gone');
+  const bubble = dogs.querySelector('.bubble');
+  if (bubble) { bubble.className = 'bubble label a'; bubble.innerHTML = '<small>Ava</small>SQUIRREL!!!'; }
+  setTimeout(() => { if (bubble?.isConnected) { bubble.className = 'bubble label g'; bubble.innerHTML = '<small>Gracie</small>Every time. Carry on without her.'; } }, 1700);
+  setTimeout(() => { over.innerHTML = ''; dogs.classList.remove('gone'); }, 5200);
+}
+
+// Nothing on the drawing screen may slip behind the dogs or their speech bubble: older guesses go first, then the bubble.
+function tidy() {
+  const list = screen.querySelector('.side .feed, .side .drawpts');
+  if (!list) return;
+  const bottom = () => list.getBoundingClientRect().bottom, top = sel => dogs.querySelector(sel)?.getBoundingClientRect().top ?? Infinity;
+  dogs.classList.remove('hush');
+  const scale = stage.getBoundingClientRect().width / 1280, bubble = $('dogs').querySelector('.bubble');
+  const line = stage.getBoundingClientRect().top + (720 - 268) * scale;
+  while (list.classList.contains('feed') && list.children.length > 1 && bottom() > line) list.firstChild.remove();
+  if (bubble && bottom() > line - bubble.offsetHeight * scale - 8 * scale) dogs.classList.add('hush');
+}
+
 function bet() {
   return `<div class="big-note"><p>The last question is about</p><h1>${esc(S.topic)}</h1><p>Get it right and you win what you bet. Get it wrong and the dogs eat it. Choose on your phone.</p><div class="folk" id="folk">${folk()}</div></div>`;
 }
@@ -276,13 +326,13 @@ function side() {
   const d = S.draw, drawer = P(d.drawer);
   if (S.phase === 'drawReveal') {
     const scored = S.players.filter(p => p.gain).sort((a, b) => b.gain - a.gain);
-    return `<h1>${d.got.length ? `${d.got.length === S.players.length - 1 ? 'Everyone' : d.got.length === 1 ? 'One person' : `${d.got.length} people`} got it!` : 'Nobody got it'}</h1>${scored.length ? `<div class="drawpts">${scored.map(p => `<div>${bauble(p)}<span>${esc(p.name)}${p.id === d.drawer ? ' (artist)' : ''}</span><b>+${fmt(p.gain)}</b></div>`).join('')}</div>` : `<p>A brave effort by ${inkName(drawer)}.</p>`}`;
+    return `<h1>${d.got.length ? `${d.got.length === S.players.length - 1 ? 'Everyone' : d.got.length === 1 ? 'One person' : `${d.got.length} people`} got it!` : 'Nobody got it'}</h1>${scored.length ? `<div class="drawpts">${scored.map(p => `<div>${bauble(p)}<span>${esc(p.name)}${p.id === d.drawer ? '<small>the artist</small>' : ''}</span><b>+${fmt(p.gain)}</b></div>`).join('')}</div>` : `<p>A brave effort by ${inkName(drawer)}.</p>`}`;
   }
   return `<h1>${inkName(drawer)} is drawing</h1><p>${d.got.length ? `${d.got.length} of ${S.players.length - 1} got it` : 'What is it? Guess on your phone'}</p><div class="feed">${d.feed.slice(-4).map(f => (f.got ? `<div class="yes">${inkName(P(f.id))} got it!</div>` : `<div>${inkName(P(f.id))}: ${esc(f.text)}</div>`)).join('')}</div>`;
 }
 function draw() {
   const d = S.draw;
-  return `<div class="easel"><div><div class="board"><canvas aria-label="The drawing"></canvas></div><div class="blanks">${d.word ? esc(d.word[0].toUpperCase() + d.word.slice(1)) : d.blanks.split(' ').map(w => `<span class="wd">${'<i></i>'.repeat(w.length)}</span>`).join('') + `<small>${d.blanks.split(' ').map(w => w.length).join(' and ')} letters</small>`}</div></div><div class="side" id="side">${side()}</div></div>`;
+  return `<div class="easel"><div><div class="board"><canvas aria-label="The drawing"></canvas></div><div class="blanks ${d.blanks.length > 12 ? 'long' : ''}">${d.word ? esc(d.word[0].toUpperCase() + d.word.slice(1)) : d.blanks.split(' ').map(w => `<span class="wd">${'<i></i>'.repeat(w.length)}</span>`).join('') + `<small>${d.blanks.split(' ').map(w => w.length).join(' and ')} letters</small>`}</div></div><div class="side" id="side">${side()}</div></div>`;
 }
 
 function final() {

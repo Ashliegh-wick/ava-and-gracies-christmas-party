@@ -26,11 +26,13 @@ const GEAR = {
   // Whoever is not playing conducts.
   baton: w => at('baton', 196, 300, `<path d="M196 262L${w === 'a' ? 222 : 230} 204" stroke="#7a4a22" stroke-width="9" stroke-linecap="round"/><path d="M196 262L${w === 'a' ? 222 : 230} 204" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/><circle cx="196" cy="264" r="8" fill="#e58a12"/>${paw(w, 196, 272, [214, 330])}`),
 };
+const MONOCLE = '<circle cx="180" cy="119" r="24" fill="#fff" fill-opacity=".14" stroke="#ffcf5a" stroke-width="6"/><path d="M200 133q26 60 6 130" fill="none" stroke="#ffcf5a" stroke-width="3" stroke-dasharray="5 4"/>';
 const PLAYER = { musicbox: 'a', arcade: 'a', bells: 'g', kazoo: 'g', dogs: 'both' };
 
 // The pair of dogs, with instruments if `band` is set. 'all' is the band photo before the round.
 export function duo(a, g, band) {
   const gm = a === 'toy' ? 'puppy' : g === 'idle' ? 'blep' : g;
+  if (band === 'critic') return ava(a) + gracie(gm, MONOCLE);
   if (!band) return ava(a) + gracie(gm);
   if (band === 'all') return ava(a, GEAR.musicbox('a')) + gracie(gm, GEAR.bells('g'));
   if (band === 'dogs') return ava('sing', GEAR.dogs()) + gracie('sing', GEAR.dogs());

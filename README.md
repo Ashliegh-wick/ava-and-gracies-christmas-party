@@ -16,10 +16,12 @@ If a phone dies, open the page on another one and tap the same name: the points 
 ## Rounds
 1. The Big Christmas Quiz: 10 questions
 2. Name That Carol: 6 tunes played by the TV
-3. Who Said That?: guess who wrote each secret answer
-4. Pass the DJ: at least eight songs, shared out between the players, half Christmas and half family favourites
-5. Labra-doodles: one person draws, everyone else guesses
-6. The Last Biscuit: bet your points on one question
+3. Truth or Porkies: 8 quick true-or-false claims
+4. Who Said That?: guess who wrote each secret answer (three players or more)
+5. Pass the DJ: at least eight songs, shared out between the players, half Christmas and half family favourites
+6. Second Helpings: 8 more quiz questions
+7. Labra-doodles: one person draws, everyone else guesses
+8. The Last Biscuit: bet your points on one question
 
 ## Putting it online (Cloudflare, free plan)
 Workers & Pages > Create > Import a repository > choose this repo > Deploy. No settings need changing.

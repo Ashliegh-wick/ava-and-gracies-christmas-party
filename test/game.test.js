@@ -18,6 +18,8 @@ test('content is complete and well formed', () => {
   }
   for (const t of [...c.CAROLS, ...c.REHEARSAL.carols]) for (const n of t.notes.split(' ')) assert.match(n, /^[A-G]#?[3-6](:\d*\.?\d+)?$/, `${t.name} ${n}`);
   const songs = [...c.HITS, ...c.CLASSICS];
+  for (const [text, ok, fact] of [...c.PORKIES, ...c.REHEARSAL.porkies]) { assert.equal(typeof ok, 'boolean'); assert.ok(text.length < 130 && fact.length < 130, text); }
+  assert.ok(c.PORKIES.filter(x => x[1]).length >= 8 && c.PORKIES.filter(x => !x[1]).length >= 8);
   assert.equal(new Set(songs.map(h => h[0])).size, songs.length);
   assert.ok(songs.every(h => h.length === 2 && h[1]));
 });
@@ -59,7 +61,7 @@ test('a full four-player game runs to the end, everyone draws and DJs once', () 
       } else g.skip(s, now);
     }
     assert.equal(s.phase, 'final');
-    assert.deepEqual(kinds, { quiz: 10, carol: 6, dj: 8, who: 8, final: 1 });
+    assert.deepEqual(kinds, { quiz: 18, carol: 6, porkies: 8, dj: 8, who: 8, final: 1 });
     assert.equal(djs.length, 8);
     for (const id of everyone(s)) {
       const mine = s.steps.filter(x => x.dj === id).map(x => c.CLASSICS.some(h => h[0] === x.song.title));
@@ -164,7 +166,7 @@ test('someone who has not started drawing keeps their turn, and secrets avoid th
     g.start(s, 0);
     const authors = s.steps.filter(x => x.author).map(x => x.author);
     assert.ok(authors.every((a, i) => a !== authors[i + 1]));
-    assert.deepEqual(s.steps.filter(x => x.k === 'intro').map(x => x.kind), ['quiz', 'carol', 'who', 'dj', 'draw', 'final']);
+    assert.deepEqual(s.steps.filter(x => x.k === 'intro').map(x => x.kind), ['quiz', 'carol', 'porkies', 'who', 'dj', 'quiz', 'draw', 'final']);
   }
   const s = four();
   g.start(s, 0);
@@ -205,4 +207,45 @@ test('opening the song starts a countdown, then the answers appear without the D
   assert.equal(s.cued, false);
   g.tick(s, s.endsAt);
   assert.notEqual(s.phase, 'ask', 'a DJ who never starts loses the turn');
+});
+
+test('a second game asks nothing from the quiz, porkies, songs or doodles of the first', () => {
+  for (let n = 0; n < 50; n++) {
+    const play = seen => { const s = four(); g.start(s, 0, seen); const all = s.steps; while (s.phase !== 'final') { if (s.phase === 'ready') g.djPlaying(s, g.step(s).dj, 0); else g.skip(s, 0); } return { asked: s.asked, words: all.filter(x => x.k === 'draw' || x.song || ['quiz', 'porkies', 'final'].includes(x.kind) && x.k === 'ask').map(x => x.word || x.song?.title || x.text) }; };
+    const one = play([]), two = play(one.asked);
+    assert.deepEqual(two.words.filter(w => one.words.includes(w)), []);
+  }
+});
+
+test('dares, the gallery and the awards', () => {
+  for (let n = 0; n < 100; n++) {
+    const s = four();
+    g.start(s, 0);
+    const dared = [], pictures = [], prizes = [];
+    let now = 0;
+    while (s.phase !== 'final') {
+      now += 5000;
+      const st = g.step(s);
+      if (s.phase === 'ask') { for (const id of g.answerers(s)) if (Math.random() < .8) g.answer(s, id, st.options[0] === id ? 1 : Math.floor(Math.random() * 2), now + Math.random() * 9000); }
+      if (s.phase === 'bet') for (const id of everyone(s)) g.bet(s, id, Math.floor(Math.random() * 4));
+      if (s.phase === 'draw') { s.draw.strokes.push({ s: 1, c: 0, w: 1, p: Array.from({ length: 5000 }, (_, i) => [i % 1000, i % 750]) }); g.guess(s, Object.keys(s.players).find(id => id !== st.drawer), 'zebra', now); }
+      if (s.phase === 'dare') {
+        const { id } = s.dare, was = s.players[id].score;
+        assert.ok(Object.values(s.players).filter(p => !dared.includes(p.id)).every(p => p.score >= was), 'the dare goes to whoever is last');
+        assert.equal(g.dareDone(s, Object.keys(s.players).find(x => x !== id), true, now), false);
+        assert.ok(g.dareDone(s, id, true, now)); assert.equal(g.dareDone(s, id, true, now), false);
+        assert.equal(s.players[id].score, was + 300); dared.push(id);
+      }
+      if (s.phase === 'gallery') pictures.push(g.hostView(s, everyone(s), now).picture);
+      if (s.phase === 'award') prizes.push(g.hostView(s, everyone(s), now).award);
+      assert.ok(JSON.stringify(s).length < 400_000);
+      g.playerView(s, 'david', everyone(s), now);
+      g.skip(s, now);
+    }
+    assert.equal(new Set(dared).size, 2);
+    assert.equal(pictures.length, 4);
+    assert.equal(new Set(prizes.map(p => p.id)).size, 4);
+    assert.equal(new Set(prizes.map(p => p.title)).size, 4);
+    assert.ok(prizes.every(p => p.why.length < 130 && !/NaN|undefined/.test(p.why)), JSON.stringify(prizes));
+  }
 });

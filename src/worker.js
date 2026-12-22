@@ -53,6 +53,12 @@ export class Room extends DurableObject {
       await this.save();
       return json({ pin: body.pin, hostKey: body.hostKey });
     }
+    // One room, called "memory", only keeps the list of what has already been asked, so a second game gets fresh questions.
+    if (url.pathname === '/seen') {
+      let seen = (await this.ctx.storage.get('seen')) || [];
+      if (request.method === 'POST') { const add = await request.json(); seen = [...seen.filter(t => !add.includes(t)), ...add].slice(-600); await this.ctx.storage.put('seen', seen); }
+      return json(seen);
+    }
     if (url.pathname === '/info') {
       if (!this.live()) return json({ exists: false }, 404);
       const here = this.connected();
@@ -110,7 +116,7 @@ export class Room extends DurableObject {
 
     // Anyone can start, pause or skip: it's a living room, not a studio.
     switch (msg.type) {
-      case 'start': changed = game.start(s, now); break;
+      case 'start': changed = s.phase === 'lobby' && game.start(s, now, s.rehearsal ? [] : await this.memory()); break;
       case 'pause': changed = game.pause(s, now); break;
       case 'resume': changed = game.resume(s, now); break;
       // The step number stops two people pressing Next together from skipping twice.
@@ -130,6 +136,7 @@ export class Room extends DurableObject {
         case 'bet': changed = game.bet(s, id, msg.n); break;
         case 'playing': changed = game.djPlaying(s, id, now); break;
         case 'swap': changed = game.djSwap(s, id, now); break;
+        case 'dare': changed = game.dareDone(s, id, msg.ok === true, now); break;
         case 'cue': changed = game.djCue(s, id, now); break;
         case 'wait': changed = game.djCue(s, id, now, false); break;
         case 'guess': {
@@ -193,7 +200,15 @@ export class Room extends DurableObject {
   }
 
   async schedule() { await this.ctx.storage.setAlarm(game.nextWake(this.state) ?? this.state.createdAt + ROOM_TTL_MS); }
-  async save() { await this.ctx.storage.put('state', this.state); await this.schedule(); }
+  async memory(add) {
+    try { return await (await this.env.ROOMS.get(this.env.ROOMS.idFromName('memory')).fetch('https://room/seen', add ? { method: 'POST', body: JSON.stringify(add) } : undefined)).json(); } catch { return []; }
+  }
+  async save() {
+    const asked = this.state.asked || [], done = this.state.noted || 0;
+    if (asked.length < done) this.state.noted = 0;
+    else if (asked.length > done) { this.state.noted = asked.length; if (!this.state.rehearsal) this.ctx.waitUntil(this.memory(asked.slice(done))); }
+    await this.ctx.storage.put('state', this.state); await this.schedule();
+  }
 
   broadcast(except) {
     if (!this.state) return;
