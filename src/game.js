@@ -15,7 +15,7 @@ export const ROUNDS = {
   carol: { title: 'Name That Carol', how: 'Ava and Gracie have formed a band. Work out what on earth they are playing.' },
   dj: { title: 'Pass the DJ', how: "One of you is the DJ. Your phone tells you a song to play out loud, and everyone else names it. The DJ scores if anyone gets it." },
   who: { title: 'Who Said That?', how: 'Remember those questions on your phone? Guess who wrote what. If the answer is yours, look innocent: you score for every person you fool.' },
-  draw: { title: 'Draw Like a Dog', how: 'One of you draws and everyone else guesses on their phone. Faster guesses score more, and the artist scores for every person who gets it. No letters, no numbers, no miming.' },
+  draw: { title: 'Labra-doodles', how: 'One of you doodles and everyone else guesses on their phone. Faster guesses score more, and the artist scores for every person who gets it. No letters, no numbers, no miming.' },
   final: { title: 'The Last Biscuit', how: 'One question. See the topic, then bet as many points as you dare.' },
 };
 
