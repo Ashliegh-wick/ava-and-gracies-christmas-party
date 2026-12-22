@@ -208,7 +208,7 @@ function lobby() {
       <div><h1>One code. Everyone’s in.</h1>
         <ol class="steps"><li><b>1</b>Scan the code</li><li><b>2</b>Add your secrets</li><li><b>3</b>Tap start</li></ol>
         <div class="coderow"><div><p class="cap">Party code</p><p class="pin">${S.pin}</p></div>
-          <div class="alt"><p>No camera? Go to <b class="addr">${esc(location.host).replace('.', '<wbr>.')}</b></p><button id="copyBtn">Copy join link</button></div></div></div></div>
+          <button id="copyBtn">Copy join link</button></div></div></div>
     <p class="howto" id="howto">${howto()}</p>
     <div class="guests"><h2>Your players</h2>${S.rehearsal ? '<span class="tagline">Rehearsal</span>' : ''}<button class="btn gold" id="botBtn" ${canAddBots() ? '' : 'hidden'}>Add pretend players</button><span class="tagline" id="readyN">${readyN()}</span></div>
     <div class="seats" id="seats">${seats()}</div></div>`;
@@ -294,14 +294,24 @@ function final() {
 
 // ---------- Controls, pause and clock ----------
 const at = () => `${S.i}:${S.phase}`;
+const ICONS = {
+  home: '<path d="M4 11.500 12 5l8 6.500M6.500 10v9h11v-9"/>',
+  pause: '<path d="M8.500 6v12M15.500 6v12"/>',
+  resume: '<path d="M8 5.500v13l11-6.500z" fill="currentColor"/>',
+  skip: '<path d="M6 6v12l9-6zM18 6v12" fill="currentColor"/>',
+  mute: '<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500z" fill="currentColor"/><path d="M15.500 9q2.500 3 0 6M18 6.500q5 5.500 0 11"/>',
+  muted: '<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500z" fill="currentColor"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>',
+  full: '<path d="M5 9.500V5h4.500M14.500 5H19v4.500M19 14.500V19h-4.500M9.500 19H5v-4.500"/>',
+};
 function controls() {
   const b = [];
-  if (S.phase === 'lobby') { if (S.players.length) b.push(['start', 'Start the game']); b.push(['home', 'Back']); }
+  if (S.phase === 'lobby') { if (S.players.length) b.push(['start', 'Start the game']); b.push(['home', 'Back to the first screen']); }
   else if (S.phase === 'final') b.push(['restart', 'Play again'], ['home', 'Finish']);
   else b.push([S.pausedLeft === null ? 'pause' : 'resume', S.pausedLeft === null ? 'Pause' : 'Carry on'], ['skip', 'Skip']);
   b.push(['mute', audio.muted ? 'Sound on' : 'Sound off']);
   if (!document.fullscreenElement) b.push(['full', 'Full screen']);
-  $('controls').innerHTML = b.map(([a, t]) => `<button data-do="${a}">${t}</button>`).join('');
+  $('controls').innerHTML = b.map(([a, t]) => (ICONS[a] ? `<button data-do="${a}" class="round" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${a === 'mute' && audio.muted ? ICONS.muted : ICONS[a]}</svg></button>` : `<button data-do="${a}" class="btn gold">${t}</button>`)).join('');
+  $('controls').className = S.phase === 'lobby' ? 'on up' : S.phase === 'final' ? 'on' : '';
 }
 stage.addEventListener('click', e => {
   const d = e.target.closest('[data-do]')?.dataset.do;

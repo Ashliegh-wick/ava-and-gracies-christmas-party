@@ -90,7 +90,7 @@ function header() {
 }
 function footer() {
   if (S.phase === 'lobby' || S.phase === 'final' || S.pausedLeft !== null) { foot.innerHTML = ''; return; }
-  foot.innerHTML = `<button data-do="pause">Pause</button>`;
+  foot.innerHTML = `<button data-do="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 6v12M15.500 6v12"/></svg>Pause</button>`;
 }
 function patch() {
   if (S.phase === 'lobby') { const l = $('here'); if (l) l.innerHTML = here(); const b = $('startBtn'); if (b) b.disabled = S.players.length < 2; }
