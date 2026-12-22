@@ -105,17 +105,26 @@ export const HITS = [
   ['One More Sleep', 'Leona Lewis'],
 ];
 
-// Songs that aren't Christmas ones: pop, rock and pop punk, from the 60s to now. Half the DJ turns come from here.
+// The family's favourite artists, two big songs each. Half the DJ turns come from here.
 export const CLASSICS = [
-  // Pop punk
-  ['All the Small Things', 'blink-182'], ['Basket Case', 'Green Day'], ['Sk8er Boi', 'Avril Lavigne'], ['Teenage Dirtbag', 'Wheatus'], ['In Too Deep', 'Sum 41'], ["Sugar, We're Goin Down", 'Fall Out Boy'],
-  ['Misery Business', 'Paramore'], ['I Write Sins Not Tragedies', 'Panic! at the Disco'], ["What I Go to School For", 'Busted'], ['The Middle', 'Jimmy Eat World'], ['Self Esteem', 'The Offspring'], ['Teenagers', 'My Chemical Romance'],
-  // Rock
-  ["Don't Stop Me Now", 'Queen'], ["Livin' on a Prayer", 'Bon Jovi'], ['Twist and Shout', 'The Beatles'], ['Wonderwall', 'Oasis'], ['Mr. Brightside', 'The Killers'], ['I Bet You Look Good on the Dancefloor', 'Arctic Monkeys'],
-  ['Go Your Own Way', 'Fleetwood Mac'], ['Teenage Kicks', 'The Undertones'], ['Sex on Fire', 'Kings of Leon'], ['Common People', 'Pulp'], ['Should I Stay or Should I Go', 'The Clash'], ['I Love Rock and Roll', 'Joan Jett and the Blackhearts'],
-  // Pop
-  ['Dancing Queen', 'ABBA'], ['Come On Eileen', 'Dexys Midnight Runners'], ['Take On Me', 'a-ha'], ['Girls Just Want to Have Fun', 'Cyndi Lauper'], ['Tainted Love', 'Soft Cell'], ['Wannabe', 'Spice Girls'],
-  ['Angels', 'Robbie Williams'], ['Crazy in Love', 'Beyoncé'], ['Shake It Off', 'Taylor Swift'], ['Uptown Funk', 'Mark Ronson and Bruno Mars'], ['Rolling in the Deep', 'Adele'], ["I'm a Believer", 'The Monkees'],
+  ['...Baby One More Time', 'Britney Spears'], ['Toxic', 'Britney Spears'],
+  ['Basket Case', 'Green Day'], ['American Idiot', 'Green Day'],
+  ['Misery Business', 'Paramore'], ['Still Into You', 'Paramore'],
+  ['Die On This Hill', 'Sienna Spiro'], ['Maybe', 'Sienna Spiro'],
+  ['Back to Friends', 'sombr'], ['Undressed', 'sombr'],
+  ['Timber', 'Pitbull and Kesha'], ['Give Me Everything', 'Pitbull and Ne-Yo'],
+  ['Purple Haze', 'Jimi Hendrix'], ['All Along the Watchtower', 'Jimi Hendrix'],
+  ['Whole Lotta Love', 'Led Zeppelin'], ['Stairway to Heaven', 'Led Zeppelin'],
+  ['Layla', 'Derek and the Dominos'],
+  ['Go Your Own Way', 'Fleetwood Mac'], ['Dreams', 'Fleetwood Mac'],
+  ['In Too Deep', 'Sum 41'], ['Still Waiting', 'Sum 41'],
+  ['Seventeen Going Under', 'Sam Fender'], ['Hypersonic Missiles', 'Sam Fender'],
+  ['I Wanna Dance with Somebody', 'Whitney Houston'], ['I Will Always Love You', 'Whitney Houston'],
+  ['The Best', 'Tina Turner'], ["What's Love Got to Do with It", 'Tina Turner'],
+  ['Believe', 'Cher'], ['If I Could Turn Back Time', 'Cher'],
+  ["I'm Coming Out", 'Diana Ross'], ['Chain Reaction', 'Diana Ross'],
+  ['So What', 'P!nk'], ['Get the Party Started', 'P!nk'],
+  ["Don't Stop Movin'", 'S Club 7'], ['Reach', 'S Club 7'],
 ];
 
 // Out-of-copyright carols as [note:beats]. The TV plays them with made-up instruments, so there are no recordings.

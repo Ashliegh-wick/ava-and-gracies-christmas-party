@@ -104,7 +104,8 @@ export function build(state) {
 
   if (people.length >= 2) {
     // Turns alternate between Christmas songs and all-time hits, in a random order. Wrong answers come from the same list.
-    const pools = shuffle([set.hits, set.classics]).map(pool => ({ pool, songs: shuffle(pool) }));
+    const oneEach = list => list.filter((h, i) => list.findIndex(x => x[1] === h[1]) === i); // never the same artist twice
+    const pools = shuffle([set.hits, set.classics]).map(pool => ({ pool, songs: oneEach(shuffle(pool)) }));
     round('dj', shuffle(people).slice(0, state.rehearsal ? 2 : 6).map((dj, n) => djStep(pools[n % 2].pool, pools[n % 2].songs[n >> 1], dj)));
   }
   if (people.length >= 3) round('who', whoSteps(state, state.rehearsal ? 2 : 8));
