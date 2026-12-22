@@ -155,7 +155,6 @@ export class Room extends DurableObject {
       if (!p.length || d.strokes.reduce((n, st) => n + st.p.length, 0) > 6000) return;
       const st = { s: Number(msg.s) | 0, c: Math.max(0, Math.min(11, Number(msg.c) | 0)), w: Number(msg.w) === 2 ? 2 : 1, p };
       d.strokes.push(st);
-      if (!d.drew) { d.drew = true; await this.schedule(); }
       out = { type: 'stroke', ...st };
     } else if (msg.type === 'undo') {
       const last = d.strokes.at(-1)?.s;

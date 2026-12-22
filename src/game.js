@@ -16,15 +16,14 @@ export const ROUNDS = {
   carol: { title: 'Name That Carol', how: 'Ava and Gracie have formed a band. Work out what on earth they are playing.' },
   dj: { title: 'Pass the DJ', how: "One of you is the DJ. Your phone tells you a song to play out loud, and everyone else names it. The DJ scores if anyone gets it." },
   who: { title: 'Who Said That?', how: 'Remember those questions on your phone? Guess who wrote what. If the answer is yours, look innocent: you score for every person you fool.' },
-  draw: { title: 'Team Ava v Team Gracie', how: "Draw for your teammate. If they are stuck near the end, the other team can steal it. No letters, no numbers, no miming." },
+  draw: { title: 'Team Ava v Team Gracie', how: 'Everyone guesses, and the first to get it wins points for their team. It is worth most if your own teammate gets it, so draw something only they will understand!' },
   final: { title: 'The Last Biscuit', how: 'One question. See the topic, then bet as many points as you dare.' },
 };
 
 const T = {
-  intro: 12_000, standings: 11_000, reveal: 11_000, whoReveal: 18_000, finalReveal: 14_000, hold: 4_500, ready: 300_000, bet: 45_000, drawReveal: 9_000,
+  intro: 9_000, standings: 7_000, reveal: 8_000, whoReveal: 10_000, finalReveal: 11_000, hold: 4_500, ready: 300_000, bet: 45_000, drawReveal: 7_000,
   quiz: 25_000, carol: 30_000, dj: 40_000, who: 30_000, final: 35_000, draw: 90_000,
 };
-export const STEAL_MS = 35_000; // the other team can guess for the last 35 seconds
 const DRAW_WORTH = 2; // drawing pays double: only four turns, and it's the last round before the bet
 
 const str = (v, max) => (typeof v === 'string' ? [...v.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim() : '');
@@ -173,7 +172,7 @@ function next(state, now) {
   else if (s.k === 'bet') { state.bets = {}; enter(state, 'bet', T.bet, now); }
   else if (s.k === 'draw') {
     state.askedAt = now;
-    state.draw = { strokes: [], feed: [], winner: null, stolen: false, drew: false, stealing: rivalsFromStart(state, s), last: {} };
+    state.draw = { strokes: [], feed: [], winner: null, stolen: false, last: {} };
     enter(state, 'draw', T.draw, now);
   }
   else if (s.dj) enter(state, 'ready', T.ready, now);
@@ -190,9 +189,6 @@ function ask(state, now) {
   state.askedAt = now;
   enter(state, 'ask', T[step(state).kind], now);
 }
-
-// Someone on a team of one has nobody to draw for, so everyone can guess straight away.
-const rivalsFromStart = (state, s) => !Object.keys(state.players).some(id => id !== s.drawer && state.teams[id] === state.teams[s.drawer]);
 
 // Ends whatever is on screen and moves on.
 export function advance(state, now) {
@@ -320,7 +316,7 @@ export function oneEdit(a, b) {
 const plain = s => norm(String(s).toLowerCase().replace(/^\s*(a|an|the|some)\s+/, '')).replace(/s$/, '');
 export const canGuess = (state, id) => {
   const s = step(state);
-  return state.phase === 'draw' && !!state.players[id] && id !== s.drawer && !state.draw.winner && (state.teams[id] === state.teams[s.drawer] || state.draw.stealing);
+  return state.phase === 'draw' && !!state.players[id] && id !== s.drawer && !state.draw.winner; // everyone but the artist
 };
 
 // Returns 'correct', 'wrong' or 'ignored'.
@@ -351,16 +347,13 @@ export function guess(state, id, text, now) {
 // ---------- Clock ----------
 export function nextWake(state) {
   if (state.pausedLeft !== null || state.endsAt === null) return null;
-  const times = [state.endsAt];
-  if (state.phase === 'draw' && !state.draw.stealing) times.push(state.endsAt - STEAL_MS);
-  return Math.min(...times);
+  return state.endsAt;
 }
 
 export function tick(state, now) {
   let changed = false;
   for (let n = 0; n < 50; n++) {
     if (state.pausedLeft !== null || state.endsAt === null) break;
-    if (state.phase === 'draw' && !state.draw.stealing && now >= state.endsAt - STEAL_MS) { state.draw.stealing = true; changed = true; }
     if (now < state.endsAt) break;
     if (state.phase === 'draw') noScore(state);
     advance(state, now);
@@ -430,7 +423,7 @@ function common(state, now) {
   if (state.phase === 'bet') v.topic = s.topic;
   if (state.phase === 'draw' || state.phase === 'drawReveal') {
     const d = state.draw, reveal = state.phase === 'drawReveal';
-    v.draw = { drawer: s.drawer, team: state.teams[s.drawer], stealing: d.stealing, stealMs: STEAL_MS, feed: d.feed, winner: d.winner, stolen: d.stolen, pts: d.pts || 0, blanks: s.word.replace(/[a-z]/gi, '_'), word: reveal ? s.word : null };
+    v.draw = { drawer: s.drawer, team: state.teams[s.drawer], feed: d.feed, winner: d.winner, stolen: d.stolen, pts: d.pts || 0, blanks: s.word.replace(/[a-z]/gi, '_'), word: reveal ? s.word : null };
   }
   return v;
 }

@@ -10,11 +10,13 @@ const PICTURES = {
   dog: [[0, 2, [[260, 330], [620, 330], [620, 520], [260, 520], [260, 330]]], [0, 2, [[620, 340], [660, 200], [830, 230], [820, 320], [640, 380]]], [0, 2, [[300, 520], [300, 660]]], [0, 2, [[570, 520], [570, 660]]], [0, 2, [[260, 340], [160, 230]]], [0, 2, [[680, 205], [640, 290]]]],
 };
 let crew = [];
+const crewNames = new Set();
+const P = (S, id) => S.players.find(p => p.id === id)?.name;
 
 export function addBots(pin, names) {
-  for (const name of names) crew.push(player(pin, name));
+  for (const name of names) { crewNames.add(name); crew.push(player(pin, name)); }
 }
-export function dismissBots() { crew.forEach(b => b.leave()); crew = []; }
+export function dismissBots() { crew.forEach(b => b.leave()); crew = []; crewNames.clear(); }
 
 function player(pin, name) {
   let key = '', jobs = [];
@@ -39,7 +41,8 @@ function player(pin, name) {
     if (S.phase === 'draw' && S.word) paint(PICTURES[S.word] || PICTURES.star);
     if (S.phase === 'draw' && S.canGuess) {
       const words = ['a wonky sausage', ...Object.keys(PICTURES).filter(w => w.length === S.draw.blanks.length).sort(() => Math.random() - 0.5)];
-      words.forEach((text, n) => later(10_000 + n * 9000, { type: 'guess', text }));
+      const wait = crewNames.has(P(S, S.draw.drawer)) ? 32_000 : 10_000; // give the real person first go at a pretend player's picture
+      words.forEach((text, n) => later(wait + n * 9000, { type: 'guess', text }));
     }
   }
 

@@ -3,6 +3,7 @@ import { ava, gracie } from './dogs.js';
 import { audio, sfx, music, playTune, stopTune, BAND_NAMES } from './audio.js';
 import { wrap } from './paper.js';
 import { addBots, dismissBots } from './bots.js';
+import { lights, snow, burst, dash } from './sparkle.js';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), screen = $('screen'), dogs = $('dogs'), over = $('over');
@@ -16,6 +17,7 @@ function fit() {
   stage.style.transform = `translate(${(innerWidth - 1280 * s) / 2}px, ${(innerHeight - 720 * s) / 2}px) scale(${s})`;
 }
 addEventListener('resize', fit); fit();
+stage.insertAdjacentHTML('beforeend', lights());
 let sleep;
 const wake = () => { stage.classList.add('awake'); clearTimeout(sleep); sleep = setTimeout(() => stage.classList.remove('awake'), 3500); };
 addEventListener('pointermove', wake); addEventListener('keydown', wake);
@@ -52,6 +54,7 @@ function say(key) {
   const n = (used[key] = ((used[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length);
   const [who, text, a, g] = list[n];
   dogs.innerHTML = `<p class="bubble label ${who}"><small>${who === 'a' ? 'Ava' : 'Gracie'}</small>${esc(text)}</p><div class="duo">${ava(a)}${gracie(a === 'toy' ? 'puppy' : g === 'idle' ? 'blep' : g)}</div>`;
+  dogs.querySelector(who === 'a' ? '.ava' : '.gracie').classList.add('talk');
 }
 
 // ---------- Home ----------
@@ -61,7 +64,8 @@ async function home(message = '') {
   wrap(stage, 'lobby');
   $('top').innerHTML = ''; over.innerHTML = ''; $('controls').innerHTML = '';
   screen.className = '';
-  dogs.classList.add('enter'); say('home');
+  $('air').innerHTML = snow();
+  dogs.classList.add('enter', 'now'); say('home');
   const saved = store.get(KEY);
   let open = null;
   if (saved) { try { const r = await fetch(`/api/rooms/${saved.pin}`); if (r.ok) open = saved; else store.del(KEY); } catch {} }
@@ -116,20 +120,29 @@ function render(next) {
   if (!fresh) return patch(prev);
   shown = key; lastSec = null;
   timers.forEach(clearTimeout); timers = [];
+  over.innerHTML = ''; // no dogs left mid-gallop if someone skips
   const was = getComputedStyle(stage).getPropertyValue('--paper');
   wrap(stage, S.phase === 'lobby' ? 'lobby' : S.phase === 'final' ? 'quiz' : S.kind);
   if (prev && (S.phase === 'intro' || S.phase === 'final')) {
     over.innerHTML = `<div class="rip" style="--was:${was}"><i></i><i></i></div>`; sfx.rip();
-    timers.push(setTimeout(() => { over.innerHTML = ''; }, 1000));
+    if (S.phase === 'intro') { over.innerHTML += dash(); timers.push(setTimeout(() => sfx.woof(), 1100)); }
+    timers.push(setTimeout(() => { over.innerHTML = ''; }, 3900));
+    dogs.classList.toggle('now', S.phase === 'final');
     dogs.classList.remove('enter'); void dogs.offsetWidth; dogs.classList.add('enter');
   } else dogs.classList.remove('enter');
   board?.destroy(); board = null;
   screen.className = S.phase.startsWith('draw') ? 'wide' : '';
   $('top').innerHTML = topBar();
+  const snowy = ['lobby', 'intro', 'standings', 'final'].includes(S.phase); // not while people are reading a question
+  if (snowy !== !!$('air').firstChild) $('air').innerHTML = snowy ? snow() : '';
   screen.innerHTML = ({ lobby, intro, ready, ask, hold: ask, reveal: ask, standings, bet, draw, drawReveal: draw, final })[S.phase]();
   if (S.phase === 'draw' || S.phase === 'drawReveal') { if (S.phase === 'draw' && prev && prev.i !== S.i) strokes = []; board = createBoard(screen.querySelector('canvas')); board.set(strokes); }
   if (S.phase === 'lobby') drawQr();
   countUp(screen);
+  const won = S.phase === 'reveal' ? S.players.some(p => p.choice === S.q.correct) : S.phase === 'drawReveal' && S.draw.winner;
+  stage.classList.toggle('flash', !!won || S.phase === 'final');
+  if (won) timers.push(setTimeout(() => burst(stage, screen.querySelector('.opt.yes, .easel .board')), 120));
+  if (S.phase === 'final') for (const [n, ms] of [4900, 5600, 6400].entries()) timers.push(setTimeout(() => burst(stage, screen.querySelector('.plinth.r1 .bauble'), 22 + n * 4, 240), ms));
   controls();
   speak(prev);
   noise(prev);
@@ -147,6 +160,7 @@ function patch(prev) {
   if (S.phase === 'lobby') {
     $('seats').innerHTML = seats();
     $('howto').textContent = howto();
+    $('readyN').textContent = readyN();
     $('botBtn').hidden = !canAddBots();
     if (S.players.length > (prev?.players.length || 0)) sfx.join();
     controls();
@@ -157,7 +171,6 @@ function patch(prev) {
     const f = $('folk'); if (f) f.innerHTML = folk();
   }
   if (S.phase === 'draw') {
-    if (S.draw.stealing && !prev.draw.stealing) sfx.steal();
     $('side').innerHTML = side();
   }
 }
@@ -191,19 +204,27 @@ function noise(prev) {
 // ---------- Screens ----------
 const joinUrl = () => `${location.origin}/?pin=${S.pin}`;
 function lobby() {
-  return `<div class="lobby"><h1>${S.rehearsal ? 'Quick rehearsal' : 'Who’s playing?'}</h1><div class="howrow"><p class="howto" id="howto">${howto()}</p><button class="btn gold" id="botBtn" ${canAddBots() ? '' : 'hidden'}>On your own? Add pretend players</button></div>
-    <div class="label joinbox"><img id="qr" alt="QR code to join the game"><div><p>Point your phone’s camera at this, or go to</p><p class="addr">${esc(location.host)}</p><p class="pin">${S.pin}</p></div></div>
+  return `<div class="lobby">
+    <div class="label joinbox"><img id="qr" alt="QR code to join the game">
+      <div><h1>One code. Everyone’s in.</h1>
+        <ol class="steps"><li><b>1</b>Scan the code</li><li><b>2</b>Add your secrets</li><li><b>3</b>Tap start</li></ol>
+        <div class="coderow"><div><p class="cap">Party code</p><p class="pin">${S.pin}</p></div>
+          <div class="alt"><p>No camera? Go to <b class="addr">${esc(location.host).replace('.', '<wbr>.')}</b></p><button id="copyBtn">Copy join link</button></div></div></div></div>
+    <p class="howto" id="howto">${howto()}</p>
+    <div class="guests"><h2>Your players</h2>${S.rehearsal ? '<span class="tagline">Rehearsal</span>' : ''}<button class="btn gold" id="botBtn" ${canAddBots() ? '' : 'hidden'}>Add pretend players</button><span class="tagline" id="readyN">${readyN()}</span></div>
     <div class="seats" id="seats">${seats()}</div></div>`;
 }
+const readyN = () => `${S.players.filter(p => p.secrets).length} ready`;
 // Once one real person has joined a rehearsal, the other seats can be filled.
 const canAddBots = () => S.rehearsal && S.players.length > 0 && S.names.some(n => !S.players.some(p => p.name === n));
-const howto = () => (S.players.length > 1 && S.players.every(p => p.secrets) ? 'Everyone’s ready! Tap start on any phone.' : 'Join, answer three secret questions, then tap start on any phone.');
+const howto = () => (S.players.length > 1 && S.players.every(p => p.secrets) ? 'Everyone’s ready! Tap start on any phone.' : canAddBots() ? 'On your own? Fill the empty seats with pretend players.' : 'When everybody’s ready, tap start on any phone.');
 function seats() {
   const extra = S.players.filter(p => !S.names.includes(p.name));
   const all = [...S.names.map(n => S.players.find(p => p.name === n) || { empty: n }), ...extra];
+  $('seats')?.classList.toggle('many', all.length > 4);
   return all.map(p => p.empty
-    ? `<div class="label seat empty"><span>${esc(p.empty)}<small>Not here yet</small></span></div>`
-    : `<button class="label seat ${p.secrets ? 'ok' : ''}" data-remove="${esc(p.id)}">${bauble(p)}<span>${esc(p.name)}<small>${!p.connected ? 'Phone asleep' : p.secrets ? 'Ready' : 'Answering secret questions…'}</small></span></button>`).join('');
+    ? `<div class="seat empty"><span class="hole"></span><span><b>${esc(p.empty)}</b><small>Not here yet</small></span></div>`
+    : `<button class="label seat ${p.secrets ? 'ok' : ''}" data-remove="${esc(p.id)}">${bauble(p)}<span><b>${esc(p.name)}</b><small>${!p.connected ? 'Phone asleep' : p.secrets ? 'Ready to play' : 'Writing secrets…'}</small></span>${p.secrets ? '<svg class="tick" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20"/><path d="M12 21l6 6 11-13"/></svg>' : ''}</button>`).join('');
 }
 function drawQr() { const q = qrcode(0, 'M'); q.addData(joinUrl()); q.make(); $('qr').src = q.createDataURL(6, 0); }
 
@@ -220,11 +241,19 @@ function ready() {
 
 // In "Who Said That?" show only a count: the one bauble that never lit up would give the author away.
 const folk = () => (S.kind === 'who' ? '' : S.players.filter(p => p.id !== S.dj).map(p => (S.kind === 'final' && S.phase !== 'bet' ? `<span class="g">${bauble(p, p.done ? 'done' : '')}${fmt(p.bet)}</span>` : bauble(p, p.done ? 'done' : ''))).join('')) + (S.phase === 'hold' ? '' : `<span>${S.players.filter(p => p.done).length} of ${S.waitingFor} in</span>`);
+// Who chose this answer. In "Who Said That?" the answers are people too, so spell it out.
+function pickedBy(i) {
+  const who = S.players.filter(p => p.choice === i);
+  if (!who.length) return '';
+  if (!S.q.people) return `<span class="who">${who.map(p => bauble(p)).join('')}</span>`;
+  const names = who.map(p => esc(p.name));
+  return `<span class="guessed">Guessed by<b>${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}</b></span>`;
+}
 function ask() {
   const { q } = S, rev = S.phase === 'reveal';
   // Names don't get letters: A and D would look like Ashliegh and David.
   const letter = i => (rev && i === q.correct ? '<span class="letter" aria-label="Right answer">✓</span>' : q.people ? '' : `<span class="letter">${LETTERS[i]}</span>`);
-  const opts = q.options.map((o, i) => `<div class="opt o${i} ${rev ? (i === q.correct ? 'yes' : 'no') : ''}">${letter(i)}<span>${esc(o)}</span>${rev ? `<span class="who">${S.players.filter(p => p.choice === i).map(p => bauble(p)).join('')}</span>` : ''}</div>`).join('');
+  const opts = q.options.map((o, i) => `<div class="opt o${i} ${rev ? (i === q.correct ? 'yes' : 'no') : ''}">${letter(i)}<span>${esc(o)}</span>${rev ? pickedBy(i) : ''}</div>`).join('');
   let body;
   if (q.quote) body = `<p class="ask-for">${esc(q.text)}</p><p class="quote ${q.quote.length > 45 ? 'long' : ''}">${esc(q.quote)}</p>${rev ? `<p class="fact">That was ${inkName(P(q.author))}.</p>` : ''}`;
   else if (S.tune || S.kind === 'dj') body = rev
@@ -249,7 +278,7 @@ function side() {
     const w = P(d.winner);
     return `<h1>${w ? `${inkName(w)} got it!` : 'Nobody got it'}</h1>${w ? `<p>${d.stolen ? 'Stolen! ' : ''}${fmt(d.pts)} points each for ${TEAM[w.team]}.</p>` : `<p>A brave effort by ${inkName(drawer)}.</p>`}`;
   }
-  return `<h1>${inkName(drawer)} is drawing for ${TEAM[d.team]}</h1>${d.stealing ? '<div class="steal">Steal time! Anyone can guess</div>' : ''}<div class="feed">${d.feed.slice(d.stealing ? -2 : -3).map(f => `<div>${inkName(P(f.id))}: ${esc(f.text)}</div>`).join('')}</div>`;
+  return `<h1>${inkName(drawer)} is drawing for ${TEAM[d.team]}</h1><p>Everyone can guess!</p><div class="feed">${d.feed.slice(-3).map(f => `<div>${inkName(P(f.id))}: ${esc(f.text)}</div>`).join('')}</div>`;
 }
 function draw() {
   const d = S.draw;
@@ -278,6 +307,11 @@ function controls() {
 }
 stage.addEventListener('click', e => {
   const d = e.target.closest('[data-do]')?.dataset.do;
+  if (e.target.closest('#copyBtn')) {
+    const btn = e.target;
+    navigator.clipboard?.writeText(joinUrl()).then(() => { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy join link'; }, 2000); }, () => {});
+    return;
+  }
   if (e.target.closest('#botBtn')) {
     const bots = S.names.filter(n => !S.players.some(p => p.name === n));
     const saved = store.get(KEY);

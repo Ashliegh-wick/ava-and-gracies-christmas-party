@@ -2,6 +2,7 @@
 @font-face { font-family: Hanken; src: url(/fonts/hanken.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 /* Every round is a different sheet of wrapping paper; everything you read sits on a cream gift label. */
 :root { --ink: #1c1820; --label: #fff7e8; --shade: #e9dcc3; --quiet: #645a66; --gold: #ffb52e; --good: #1b7a48; --paper: #c2322a; --paper-2: #ab261f; --display: Caprasimo, Georgia, serif; }
+[data-paper=lobby] { --paper: #7f2822; --paper-2: #72211c; }
 [data-paper=quiz] { --paper: #c2322a; --paper-2: #ad2720; }
 [data-paper=carol] { --paper: #176345; --paper-2: #10533a; }
 [data-paper=dj] { --paper: #b92f72; --paper-2: #a32362; }

@@ -1,6 +1,7 @@
 import { esc, fmt, LETTERS, store, bauble, clock, connect, createBoard, createPad, DRAW_COLOURS, DRAW_COLOUR_NAMES, keepAwake, announce } from './common.js';
 import { ava, gracie } from './dogs.js';
 import { wrap } from './paper.js';
+import { burst } from './sparkle.js';
 
 const $ = id => document.getElementById(id);
 const main = $('main'), top = $('top'), foot = $('foot');
@@ -76,6 +77,7 @@ function render(next) {
   if (S.pausedLeft !== null) set(`<div class="peek">${gracie('smug')}</div><div class="label result"><h1>Snack break</h1><p>The game is paused for everyone. If the TV has gone to sleep, wake it up first.</p></div><button class="btn gold" data-do="resume">Carry on</button>`, true);
   else screens[S.phase]();
   footer();
+  if (prev && prev.phase !== S.phase && S.me.gain > 0 && ['reveal', 'drawReveal'].includes(S.phase)) setTimeout(() => burst(main, main.querySelector('.dog'), 14, 95), 250);
   if (prev && prev.phase !== S.phase) {
     if (S.phase === 'reveal') buzz(S.me.gain > 0 ? [40, 60, 40] : 80);
     if (S.phase === 'ready' && S.song) buzz([100, 80, 100]);
@@ -145,7 +147,7 @@ const screens = {
       pad = createPad($('cv'), board, m => { strokes.push(m); conn.send(m); });
       return;
     }
-    set(`<h1 class="on" style="font-size:27px">${nm(d.drawer)} is drawing for ${TEAM[d.team]}</h1><div class="board"><canvas id="cv" aria-label="The drawing"></canvas></div>${S.canGuess ? `<form class="guess" id="gf"><input id="g" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your guess" placeholder="${d.team === S.me.team ? 'What is it?' : 'Steal it! What is it?'}"><button class="btn gold">Go</button></form>` : '<p class="label">It’s the other team’s go. If they’re stuck near the end, you can steal it, so get your answer ready.</p>'}`);
+    set(`<h1 class="on" style="font-size:27px">${nm(d.drawer)} is drawing for ${TEAM[d.team]}</h1><div class="board"><canvas id="cv" aria-label="The drawing"></canvas></div>${S.canGuess ? `<form class="guess" id="gf"><input id="g" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Your guess" placeholder="${d.team === S.me.team ? 'What is it?' : 'Steal it for your team!'}"><button class="btn gold">Go</button></form>` : ''}`);
     board = createBoard($('cv')); board.set(strokes);
     $('gf')?.addEventListener('submit', e => { e.preventDefault(); const t = $('g').value.trim(); if (t) conn.send({ type: 'guess', text: t }); $('g').value = ''; $('g').focus({ preventScroll: true }); });
   },

@@ -48,7 +48,7 @@ test('a full four-player game runs to the end, everyone draws and DJs once', () 
         drawers.push(st.drawer);
         const mate = Object.keys(s.players).find(id => id !== st.drawer && s.teams[id] === s.teams[st.drawer]);
         const rival = Object.keys(s.players).find(id => s.teams[id] !== s.teams[st.drawer]);
-        assert.equal(g.guess(s, rival, st.word, now), 'ignored', 'rivals wait for the steal');
+        assert.ok(g.canGuess(s, rival), 'everyone can guess'); assert.ok(!g.canGuess(s, st.drawer));
         assert.equal(g.guess(s, mate, 'zzz', now), 'wrong');
         assert.equal(g.guess(s, mate, `A ${st.word.toUpperCase()}`, now + 700), 'correct');
         assert.equal(s.players[mate].gain, s.players[st.drawer].gain);
@@ -97,17 +97,13 @@ test('the clock alone finishes the game, even if nobody touches a phone', () => 
   console.log('longest possible game:', Math.round(now / 60000), 'minutes');
 });
 
-test('steals open near the end and score for the other team', () => {
+test('the other team can guess from the start, for fewer points', () => {
   const s = four();
   g.start(s, 0);
   while (s.phase !== 'draw') g.skip(s, 0);
   const st = g.step(s);
   const rival = Object.keys(s.players).find(id => s.teams[id] !== s.teams[st.drawer]);
-  s.draw.drew = true;
-  const at = g.nextWake(s);
-  g.tick(s, at);
-  assert.ok(s.draw.stealing);
-  assert.equal(g.guess(s, rival, st.word, at + 10), 'correct');
+  assert.equal(g.guess(s, rival, st.word, 1000), 'correct');
   assert.equal(s.players[rival].gain, 1000);
   assert.equal(s.players[st.drawer].gain, 0);
 });
@@ -152,7 +148,7 @@ test('pausing freezes the clock, and small groups still work', () => {
   assert.equal(g.nextWake(s), null);
   assert.equal(g.tick(s, 1e9), false);
   g.resume(s, 1e9);
-  assert.equal(s.endsAt, 1e9 + 10_000);
+  assert.equal(s.endsAt, 1e9 + 7_000);
   for (const names of [['A'], ['A', 'B'], ['A', 'B', 'C']]) {
     const r = g.newRoom({ pin: '1', hostKey: 'k', now: 0 });
     names.forEach(n => g.addPlayer(r, n, 0));
