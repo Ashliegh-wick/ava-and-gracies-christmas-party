@@ -1,0 +1,43 @@
+@font-face { font-family: Caprasimo; src: url(/fonts/caprasimo.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Hanken; src: url(/fonts/hanken.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+/* Every round is a different sheet of wrapping paper; everything you read sits on a cream gift label. */
+:root { --ink: #1c1820; --label: #fff7e8; --shade: #e9dcc3; --quiet: #645a66; --gold: #ffb52e; --good: #1b7a48; --paper: #c2322a; --paper-2: #ab261f; --display: Caprasimo, Georgia, serif; }
+[data-paper=quiz] { --paper: #c2322a; --paper-2: #ad2720; }
+[data-paper=carol] { --paper: #176345; --paper-2: #10533a; }
+[data-paper=dj] { --paper: #b92f72; --paper-2: #a32362; }
+[data-paper=who] { --paper: #245a9c; --paper-2: #1b4c87; }
+[data-paper=draw] { --paper: #a65408; --paper-2: #924703; }
+[data-paper=final] { --paper: #4d2a68; --paper-2: #402058; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font-family: Hanken, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 4px solid var(--gold); outline-offset: 3px; }
+.hidden { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.paper { background-color: var(--paper); position: relative; }
+.paper > .pattern { position: absolute; inset: 0; background: var(--paper-2); pointer-events: none; -webkit-mask-size: 120px 120px; mask-size: 120px 120px; }
+.label { background: var(--label); border-radius: 14px; }
+.bauble { --s: 44px; width: var(--s); height: var(--s); border-radius: 50%; background: var(--c); color: #fff; display: inline-grid; place-items: center; font-family: var(--display); font-size: calc(var(--s) * .52); line-height: 1; position: relative; isolation: isolate; flex: none; box-shadow: inset calc(var(--s) * -.1) calc(var(--s) * -.1) 0 rgba(0,0,0,.18), 0 0 0 3px var(--label); }
+.bauble.two { font-size: calc(var(--s) * .42); }
+.bauble::before { content: ''; position: absolute; top: calc(var(--s) * -.16); left: 50%; width: 26%; height: 16%; translate: -50% 0; background: var(--gold); border-radius: 3px 3px 0 0; box-shadow: 0 0 0 2px var(--label); z-index: -1; }
+.btn { border: 0; border-radius: 14px; background: var(--ink); color: var(--label); font-weight: 700; padding: 16px 26px; box-shadow: 0 5px 0 rgba(0,0,0,.32); }
+.btn:active { translate: 0 4px; box-shadow: 0 1px 0 rgba(0,0,0,.32); }
+.btn.gold { background: var(--gold); color: var(--ink); }
+.btn:disabled { opacity: .5; }
+.letter { display: grid; place-items: center; font-family: var(--display); color: #fff; border-radius: 50%; flex: none; }
+.o0 .letter { background: #b92f2a; } .o1 .letter { background: #176345; } .o2 .letter { background: #245a9c; } .o3 .letter { background: #6b3a92; } .o4 .letter { background: #a65408; } .o5 .letter { background: #b92f72; }
+.dog { display: block; overflow: visible; }
+.dog .eye { transform-box: fill-box; transform-origin: center; animation: blink 5.3s infinite; }
+.gracie .eye { animation-delay: -2.1s; }
+.dog .earL, .dog .earR { transform-box: fill-box; }
+.dog .earL { transform-origin: 80% 5%; } .dog .earR { transform-origin: 20% 5%; }
+.happy .earL { animation: flapL .7s ease-in-out infinite; } .happy .earR { animation: flapR .7s ease-in-out infinite; }
+.shock .earL { transform: rotate(14deg); } .shock .earR { transform: rotate(-14deg); }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.08); } }
+@keyframes flapL { 50% { transform: rotate(11deg); } } @keyframes flapR { 50% { transform: rotate(-11deg); } }
+@keyframes pop { from { opacity: 0; transform: scale(.7) translateY(14px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; } }

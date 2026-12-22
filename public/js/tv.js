@@ -1,0 +1,287 @@
+import { esc, fmt, LETTERS, store, bauble, clock, connect, countUp, createBoard, keepAwake, announce } from './common.js';
+import { ava, gracie } from './dogs.js';
+import { audio, sfx, music, playTune, stopTune, BAND_NAMES } from './audio.js';
+import { wrap } from './paper.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage'), screen = $('screen'), dogs = $('dogs'), over = $('over');
+const KEY = 'agcp-tv';
+const TEAM = ['Team Ava', 'Team Gracie'];
+let S = null, conn = null, board = null, strokes = [], shown = '', lastSec = null, before = {}, timers = [];
+
+// ---------- Fit 1280 x 720 to whatever the TV is ----------
+function fit() {
+  const s = Math.min(innerWidth / 1280, innerHeight / 720);
+  stage.style.transform = `translate(${(innerWidth - 1280 * s) / 2}px, ${(innerHeight - 720 * s) / 2}px) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+let sleep;
+const wake = () => { stage.classList.add('awake'); clearTimeout(sleep); sleep = setTimeout(() => stage.classList.remove('awake'), 3500); };
+addEventListener('pointermove', wake); addEventListener('keydown', wake);
+
+// ---------- What the dogs say ----------
+const LINES = {
+  home: [['a', 'You came! You CAME! Is one of you holding cheese?', 'happy', 'idle'], ['g', 'I was asleep. This had better be good.', 'happy', 'smug']],
+  lobby: [['a', 'Phones out, everyone. Mine is chewed.', 'happy', 'idle'], ['g', 'Take your time. I have a sofa to warm up.', 'idle', 'smug']],
+  quiz: [['a', 'I know this one! Is it ball?', 'happy', 'idle'], ['g', 'I could tell you. I choose not to.', 'idle', 'smug'], ['a', 'Ooh. Think. Think. Squirrel. Think.', 'shock', 'idle'], ['g', 'Take a guess. It is what Ava does.', 'idle', 'smug'], ['a', 'No looking at other people’s phones. I can see you.', 'smug', 'idle'], ['g', 'I will accept bribes. Turkey based.', 'idle', 'smug']],
+  carol: [['a', 'This is my BEST playing.', 'happy', 'smug'], ['g', 'We rehearsed for nearly four minutes.', 'happy', 'smug'], ['a', 'Join in if you know the words!', 'happy', 'idle'], ['g', 'Please hold your applause. And your ears.', 'idle', 'smug']],
+  dj: [['a', 'TUUUUNE!', 'happy', 'happy'], ['g', 'Dancing is allowed. Dad dancing is encouraged.', 'happy', 'smug'], ['a', 'My tail is doing the beat!', 'happy', 'idle']],
+  ready: [['g', 'No pressure. We are only all staring at you.', 'idle', 'smug'], ['a', 'Turn it up! Turn it UP!', 'happy', 'idle']],
+  who: [['a', 'Somebody here has gone very quiet.', 'shock', 'smug'], ['g', 'I know who it is. I know everything.', 'idle', 'smug'], ['a', 'Look at their faces! LOOK AT THEIR FACES!', 'happy', 'idle'], ['g', 'I live with these people.', 'idle', 'smug']],
+  draw: [['a', 'Is it me? Are you drawing me?', 'happy', 'idle'], ['g', 'Bold. Is that a leg?', 'idle', 'smug'], ['a', 'Beautiful. No idea what it is.', 'happy', 'idle']],
+  bet: [['a', 'All in! ALL IN! I do not understand money!', 'happy', 'shock'], ['g', 'I once bet everything on an unattended trifle. No regrets.', 'shock', 'smug']],
+  final: [['a', 'I cannot look. Tell me when it is over.', 'shock', 'shock'], ['g', 'Even I am sitting up for this one.', 'shock', 'idle']],
+  all: [['a', 'Everybody got it! Treats for EVERYONE!', 'happy', 'happy'], ['g', 'All of you? I am suspicious.', 'happy', 'smug']],
+  none: [['a', 'Nobody?! Oh, this is awkward.', 'shock', 'smug'], ['g', 'Remarkable. Not one of you.', 'shock', 'smug']],
+  some: [['a', 'Good humans! The rest of you are also here.', 'happy', 'idle'], ['g', 'Some of you were paying attention.', 'idle', 'smug'], ['a', 'I got it wrong too, and I am still a good girl.', 'happy', 'idle'], ['g', 'Hm. Acceptable.', 'happy', 'smug']],
+  standings: [['a', 'Whoever is winning is my favourite.', 'happy', 'smug'], ['g', 'Whoever is losing, come here. I will sit on you.', 'idle', 'idle'], ['a', 'Is this a good time for a snack? It is always a good time.', 'happy', 'idle'], ['g', 'Somebody top up the drinks. And my bowl.', 'idle', 'smug']],
+  stolen: [['g', 'Stolen. I have never been prouder.', 'shock', 'smug'], ['a', 'THIEVES! Brilliant thieves!', 'shock', 'happy']],
+  drawn: [['a', 'It DID look like that! Sort of!', 'happy', 'happy'], ['g', 'I would hang that. In the shed.', 'happy', 'smug']],
+  undrawn: [['g', 'We shall never speak of this drawing again.', 'shock', 'smug'], ['a', 'I still love it.', 'happy', 'idle']],
+  end: [['a', 'BEST. PARTY. EVER. Again! Again!', 'happy', 'happy'], ['g', 'Well played. Now, about that turkey.', 'happy', 'smug']],
+};
+const used = {};
+function say(key) {
+  const list = LINES[key] || LINES.quiz;
+  const n = (used[key] = ((used[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length);
+  const [who, text, a, g] = list[n];
+  dogs.innerHTML = `<p class="bubble label ${who}"><small>${who === 'a' ? 'Ava' : 'Gracie'}</small>${esc(text)}</p><div class="duo">${ava(a)}${gracie(g)}</div>`;
+}
+
+// ---------- Home ----------
+async function home(message = '') {
+  S = null; shown = ''; conn?.close(); conn = null;
+  music(false); stopTune();
+  wrap(stage, 'lobby');
+  $('top').innerHTML = ''; over.innerHTML = ''; $('controls').innerHTML = '';
+  screen.className = '';
+  dogs.classList.add('enter'); say('home');
+  const saved = store.get(KEY);
+  let open = null;
+  if (saved) { try { const r = await fetch(`/api/rooms/${saved.pin}`); if (r.ok) open = saved; else store.del(KEY); } catch {} }
+  screen.innerHTML = `<div class="home"><h1>Ava & Gracie’s Christmas Party</h1>
+    <p>${message ? esc(message) : 'Put this page on the TV with the sound up. Everyone plays on their own phone.'}</p>
+    <div class="acts">${open ? `<button class="btn gold" id="carry">Carry on with ${open.rehearsal ? 'the rehearsal' : 'the party'}</button>` : ''}
+    <button class="btn ${open ? '' : 'gold'}" id="new">Start ${open ? 'a new' : 'the'} party</button><button class="btn" id="test">Quick rehearsal</button></div>
+    <p>The rehearsal uses practice questions, so it won’t spoil the real ones.</p></div>`;
+  $('carry')?.addEventListener('click', () => { begin(); host(open); });
+  $('new').addEventListener('click', () => { begin(); create(false); });
+  $('test').addEventListener('click', () => { begin(); create(true); });
+}
+function begin() { audio.unlock(); keepAwake(); document.documentElement.requestFullscreen?.().catch(() => {}); }
+async function create(rehearsal) {
+  try {
+    const r = await fetch('/api/rooms', { method: 'POST', body: JSON.stringify({ rehearsal }) });
+    if (!r.ok) throw 0;
+    const room = { ...(await r.json()), rehearsal };
+    store.set(KEY, room);
+    host(room);
+  } catch { home('That didn’t work. Check the internet connection and try again.'); }
+}
+function host({ pin, hostKey }) {
+  before = {};
+  conn = connect(`/api/rooms/${pin}/ws?role=host&key=${hostKey}`, {
+    onMessage(m) {
+      if (m.type === 'state') render(m);
+      if (m.type === 'strokes') { strokes = m.strokes; board?.set(strokes); }
+      if (m.type === 'stroke') { strokes.push(m); board?.add(m); }
+      if (m.type === 'undo') { strokes = strokes.filter(s => s.s !== m.s); board?.undo(m.s); }
+      if (m.type === 'clear') { strokes = []; board?.clear(); }
+    },
+    onStatus(ok) { stage.querySelector('.netmsg')?.remove(); if (!ok) stage.insertAdjacentHTML('beforeend', '<div class="netmsg">Reconnecting… everyone’s points are safe</div>'); },
+    onFatal(why) { store.del(KEY); home(why); },
+  });
+}
+
+// ---------- Rendering ----------
+const P = id => S.players.find(p => p.id === id);
+const inkName = p => esc(p?.name || 'Someone');
+
+function render(next) {
+  const prev = S;
+  S = next;
+  const key = `${S.phase}:${S.i}`;
+  const fresh = key !== shown;
+  stage.classList.toggle('paused', S.pausedLeft !== null);
+  veil();
+  if (!fresh) return patch(prev);
+  shown = key; lastSec = null;
+  timers.forEach(clearTimeout); timers = [];
+  const was = getComputedStyle(stage).getPropertyValue('--paper');
+  wrap(stage, S.phase === 'lobby' ? 'lobby' : S.phase === 'final' ? 'quiz' : S.kind);
+  if (prev && (S.phase === 'intro' || S.phase === 'final')) {
+    over.innerHTML = `<div class="rip" style="--was:${was}"><i></i><i></i></div>`; sfx.rip();
+    timers.push(setTimeout(() => { over.innerHTML = ''; }, 1000));
+    dogs.classList.remove('enter'); void dogs.offsetWidth; dogs.classList.add('enter');
+  } else dogs.classList.remove('enter');
+  board?.destroy(); board = null;
+  screen.className = S.phase.startsWith('draw') ? 'wide' : '';
+  $('top').innerHTML = topBar();
+  screen.innerHTML = ({ lobby, intro, ready, ask, reveal: ask, standings, bet, draw, drawReveal: draw, final })[S.phase]();
+  if (S.phase === 'draw' || S.phase === 'drawReveal') { if (S.phase === 'draw' && prev && prev.i !== S.i) strokes = []; board = createBoard(screen.querySelector('canvas')); board.set(strokes); }
+  if (S.phase === 'lobby') drawQr();
+  countUp(screen);
+  controls();
+  speak(prev);
+  noise(prev);
+  if (S.phase !== 'reveal') for (const p of S.players) if (S.phase === 'standings' || S.phase === 'lobby') before[p.id] = p.score;
+}
+
+function topBar() {
+  if (S.phase === 'lobby') return '';
+  const inRound = ['ask', 'reveal', 'ready', 'draw', 'drawReveal'].includes(S.phase);
+  const count = { quiz: 'Question', carol: 'Carol', dj: 'Song', who: 'Secret', draw: 'Drawing', final: '' }[S.kind];
+  return `${inRound || S.phase === 'bet' ? `<b>${esc(S.title)}</b>${count ? `<span>${count} ${S.n} of ${S.of}</span>` : ''}` : ''}<span class="right">${S.rehearsal ? '<span class="badge">Rehearsal</span>' : ''}<span>Join with ${S.pin}</span>${['ask', 'draw', 'bet'].includes(S.phase) ? '<span class="clock" id="clock"></span>' : ''}</span>`;
+}
+
+function patch(prev) {
+  if (S.phase === 'lobby') {
+    $('seats').innerHTML = seats();
+    if (S.players.length > (prev?.players.length || 0)) sfx.join();
+    controls();
+  }
+  if (S.phase === 'ask' || S.phase === 'bet') {
+    const n = S.players.filter(p => p.done).length;
+    if (n > prev.players.filter(p => p.done).length) sfx.lock();
+    const f = $('folk'); if (f) f.innerHTML = folk();
+  }
+  if (S.phase === 'draw') {
+    if (S.draw.stealing && !prev.draw.stealing) sfx.steal();
+    $('side').innerHTML = side();
+  }
+}
+
+function speak(prev) {
+  let key = { lobby: 'lobby', intro: S.kind, ready: 'ready', ask: S.kind, standings: 'standings', bet: 'bet', draw: 'draw', final: 'end' }[S.phase];
+  if (S.phase === 'reveal') { const here = S.players.filter(p => p.choice !== null), ok = here.filter(p => p.choice === S.q.correct).length; key = !ok ? 'none' : ok === S.waitingFor || ok === here.length && ok > 1 ? 'all' : 'some'; }
+  if (S.phase === 'drawReveal') key = S.draw.stolen ? 'stolen' : S.draw.winner ? 'drawn' : 'undrawn';
+  say(key);
+  const words = { intro: `Round ${S.round}. ${S.title}. ${S.how}`, ask: S.q?.text, reveal: S.q && S.phase === 'reveal' ? `The answer was ${S.q.options[S.q.correct]}.` : '', standings: 'Scores so far.', final: 'Final scores.' }[S.phase];
+  if (words) announce(words);
+}
+
+function noise(prev) {
+  if (S.phase === 'ask' && S.tune && S.pausedLeft === null) playTune(S.tune, Math.max(0, (S.length - clock.left(S)) / 1000 - 1)); else stopTune();
+  music(['lobby', 'intro', 'standings', 'bet'].includes(S.phase) && S.pausedLeft === null);
+  if (!prev) return;
+  if ((S.phase === 'ask' && !S.tune && S.kind !== 'dj') || S.phase === 'draw') sfx.go();
+  if (S.phase === 'reveal') S.players.some(p => p.choice === S.q.correct) ? sfx.right() : sfx.wrong();
+  if (S.phase === 'drawReveal') S.draw.winner ? sfx.right() : sfx.wrong();
+  if (S.phase === 'final') { timers.push(setTimeout(() => sfx.drum(2.4), 2300), setTimeout(() => sfx.fanfare(), 4800), setTimeout(() => sfx.woof(), 6700), setTimeout(() => music(true), 9000)); }
+}
+
+// ---------- Screens ----------
+const joinUrl = () => `${location.origin}/?pin=${S.pin}`;
+function lobby() {
+  return `<div class="lobby"><h1>${S.rehearsal ? 'Quick rehearsal' : 'Who’s playing?'}</h1>
+    <div class="label joinbox"><img id="qr" alt="QR code to join the game"><div><p>Point your phone’s camera at this, or go to</p><p class="addr">${esc(location.host)}</p><p class="pin">${S.pin}</p></div></div>
+    <div class="seats" id="seats">${seats()}</div></div>`;
+}
+function seats() {
+  const extra = S.players.filter(p => !S.names.includes(p.name));
+  const all = [...S.names.map(n => S.players.find(p => p.name === n) || { empty: n }), ...extra];
+  return all.map(p => p.empty
+    ? `<div class="label seat empty"><span>${esc(p.empty)}<small>Not here yet</small></span></div>`
+    : `<button class="label seat ${p.secrets ? 'ok' : ''}" data-remove="${esc(p.id)}">${bauble(p)}<span>${esc(p.name)}<small>${!p.connected ? 'Phone asleep' : p.secrets ? 'Ready' : 'Answering secret questions…'}</small></span></button>`).join('');
+}
+function drawQr() { const q = qrcode(0, 'M'); q.addData(joinUrl()); q.make(); $('qr').src = q.createDataURL(6, 0); }
+
+function intro() {
+  const teams = S.kind === 'draw' ? `<div class="teams">${[0, 1].map(t => `<div class="label"><h2>${TEAM[t]}</h2><div>${S.players.filter(p => p.team === t).map(p => esc(p.name)).join(' and ') || 'Nobody'}</div></div>`).join('')}</div>` : '';
+  return `<div class="intro"><span class="no">${S.kind === 'final' ? 'Last round' : `Round ${S.round} of ${S.rounds}`}</span><h1${teams ? ' style="font-size:72px"' : ''}>${esc(S.title)}</h1><p>${esc(S.how)}</p>${teams}</div>`;
+}
+
+function ready() {
+  const dj = P(S.dj);
+  return `<div class="big-note">${bauble(dj || { name: '?', colour: '#777' })}<h1>${inkName(dj)} is the DJ</h1><p>Your song is on your phone. Find it, turn it up, then tap <b>It’s playing</b>. Everyone else, no peeking.</p></div>`;
+}
+
+// In "Who Said That?" show only a count: the one bauble that never lit up would give the author away.
+const folk = () => (S.kind === 'who' ? '' : S.players.filter(p => p.id !== S.dj).map(p => bauble(p, p.done ? 'done' : '')).join('')) + `<span>${S.players.filter(p => p.done).length} of ${S.waitingFor} in</span>`;
+function ask() {
+  const { q } = S, rev = S.phase === 'reveal';
+  const opts = q.options.map((o, i) => `<div class="opt o${i} ${rev ? (i === q.correct ? 'yes' : 'no') : ''}"><span class="letter">${LETTERS[i]}</span><span>${esc(o)}</span>${rev ? `<span class="who">${S.players.filter(p => p.choice === i).map(p => bauble(p)).join('')}</span>` : ''}</div>`).join('');
+  let body;
+  if (q.quote) body = `<p class="ask-for">${esc(q.text)}</p><p class="quote ${q.quote.length > 45 ? 'long' : ''}">${esc(q.quote)}</p>${rev ? `<p class="fact">That was ${inkName(P(q.author))}.</p>` : ''}`;
+  else if (S.tune || S.kind === 'dj') body = rev
+    ? `<h1>${esc(q.options[q.correct])}</h1>${q.fact ? `<p class="fact">${esc(q.fact)}</p>` : ''}`
+    : `<div class="bars" aria-hidden="true">${'<i></i>'.repeat(12)}</div><h1>${esc(q.text)}</h1><p class="ask-for">${S.tune ? `Performed by ${BAND_NAMES[S.tune.band]}` : `On the decks: ${inkName(P(S.dj))}`}</p>`;
+  else body = `<h1 class="${q.text.length > 85 || (rev && q.text.length > 60) ? 'long' : ''}">${esc(q.text)}</h1>${rev && q.fact ? `<p class="fact">${esc(q.fact)}</p>` : ''}`;
+  const gains = S.players.filter(p => p.gain).sort((a, b) => b.gain - a.gain).map(p => `<span class="g">${bauble(p)}${p.gain > 0 ? '+' : '−'}${fmt(Math.abs(p.gain))}</span>`).join('');
+  return `<div class="ask ${rev ? 'reveal' : ''}"><div class="label qbox">${body}</div><div class="opts">${opts}</div>${rev ? `<div class="folk gains">${gains || 'No points this time'}</div>` : `<div class="folk" id="folk">${folk()}</div>`}</div>`;
+}
+
+function standings() {
+  return `<div class="scores"><h1>Scores so far</h1>${S.players.map((p, i) => `<div class="label row ${p.rank === 1 && p.score ? 'first' : ''}" style="animation-delay:${(S.players.length - i) * .13}s"><span class="pos">${p.rank}</span>${bauble(p)}<span>${esc(p.name)}</span><span class="pts" data-from="${before[p.id] || 0}" data-to="${p.score}">${fmt(p.score)}</span></div>`).join('')}</div>`;
+}
+
+function bet() {
+  return `<div class="big-note"><p>The last question is about</p><h1>${esc(S.topic)}</h1><p>Get it right and you win what you bet. Get it wrong and the dogs eat it. Choose on your phone.</p><div class="folk" id="folk">${folk()}</div></div>`;
+}
+
+function side() {
+  const d = S.draw, drawer = P(d.drawer);
+  if (S.phase === 'drawReveal') {
+    const w = P(d.winner);
+    return `<h1>${w ? `${inkName(w)} got it!` : 'Nobody got it'}</h1>${w ? `<p>${d.stolen ? 'Stolen! ' : ''}${fmt(d.pts)} points each for ${TEAM[w.team]}.</p>` : `<p>A brave effort by ${inkName(drawer)}.</p>`}`;
+  }
+  return `<h1>${inkName(drawer)} is drawing for ${TEAM[d.team]}</h1>${d.stealing ? '<div class="steal">Steal time! Anyone can guess</div>' : ''}<div class="feed">${d.feed.slice(d.stealing ? -2 : -3).map(f => `<div>${inkName(P(f.id))}: ${esc(f.text)}</div>`).join('')}</div>`;
+}
+function draw() {
+  const d = S.draw;
+  return `<div class="easel"><div><div class="board"><canvas aria-label="The drawing"></canvas></div><div class="blanks">${esc(d.word ? d.word[0].toUpperCase() + d.word.slice(1) : d.blanks)}</div></div><div class="side" id="side">${side()}</div></div>`;
+}
+
+function final() {
+  const by = S.players, joint = by.filter(p => p.rank === 1).length > 1;
+  // Last place first, the winner after a drum roll.
+  const order = [by[3], by[1], by[0], by[2], by[4], by[5]].filter(Boolean);
+  const flakes = Array.from({ length: 26 }, (_, i) => `<i class="flake" style="left:${(i * 53) % 118}%;background:${['#ffb52e', '#fff7e8', '#8fd0ff', '#e2408a', '#4fb27c'][i % 5]};animation-duration:${3.5 + (i % 6) * .6}s;animation-delay:${5 + (i % 9) * .4}s"></i>`).join('');
+  return `<div class="podium"><h1>${joint ? 'It’s a tie at the top!' : 'And the winner is…'}</h1>${flakes}${order.map(p => `<div class="plinth r${p.rank}" style="animation-delay:${p.rank === 1 ? 4.8 : 1 + (4 - Math.min(4, p.rank)) * .6}s">${bauble(p)}<div>${esc(p.name)}</div><div class="block" style="height:${[0, 300, 220, 160, 110, 90, 80][p.rank]}px">${fmt(p.score)}</div></div>`).join('')}</div>`;
+}
+
+// ---------- Controls, pause and clock ----------
+const at = () => `${S.i}:${S.phase}`;
+function controls() {
+  const b = [];
+  if (S.phase === 'lobby') { if (S.players.length) b.push(['start', 'Start the game']); b.push(['home', 'Back']); }
+  else if (S.phase === 'final') b.push(['restart', 'Play again'], ['home', 'Finish']);
+  else b.push([S.pausedLeft === null ? 'pause' : 'resume', S.pausedLeft === null ? 'Pause' : 'Carry on'], ['skip', 'Skip']);
+  b.push(['mute', audio.muted ? 'Sound on' : 'Sound off']);
+  if (!document.fullscreenElement) b.push(['full', 'Full screen']);
+  $('controls').innerHTML = b.map(([a, t]) => `<button data-do="${a}">${t}</button>`).join('');
+}
+stage.addEventListener('click', e => {
+  const d = e.target.closest('[data-do]')?.dataset.do;
+  if (e.target.closest('#soundOn')) { audio.unlock(); setTimeout(() => { veil(); noise(null); }, 150); return; }
+  const rem = e.target.closest('[data-remove]');
+  if (rem) { if (rem.dataset.sure) conn.send({ type: 'remove', id: rem.dataset.remove }); else { rem.dataset.sure = 1; rem.querySelector('small').textContent = 'Click again to take them out'; } return; }
+  if (!d) return;
+  if (d === 'home') return home();
+  if (d === 'mute') { audio.setMuted(!audio.muted); music(false); noise(null); return controls(); }
+  if (d === 'full') { document.documentElement.requestFullscreen?.().catch(() => {}); return; }
+  conn.send({ type: d, at: at() });
+});
+document.addEventListener('fullscreenchange', () => S && controls());
+
+let wasPaused = false;
+function veil() {
+  stage.querySelector('.veil')?.remove();
+  if (!audio.ready) stage.insertAdjacentHTML('beforeend', '<div class="veil"><h1>Sound check</h1><button class="btn gold" id="soundOn">Turn the sound on</button></div>');
+  else if (S.pausedLeft !== null) stage.insertAdjacentHTML('beforeend', '<div class="veil"><h1>Snack break</h1><p>Tap Carry on, on any phone, when you’re ready.</p></div>');
+  if ((S.pausedLeft !== null) !== wasPaused) { wasPaused = S.pausedLeft !== null; controls(); if (`${S.phase}:${S.i}` === shown) noise(null); }
+}
+
+function loop() {
+  requestAnimationFrame(loop);
+  const el = $('clock');
+  if (!S || !el) return;
+  const left = clock.left(S), sec = Math.ceil(left / 1000);
+  if (sec === lastSec) return;
+  el.textContent = sec;
+  el.classList.toggle('hot', sec <= 5 && S.pausedLeft === null);
+  if (sec <= 5 && sec > 0 && lastSec !== null && S.pausedLeft === null && !S.tune && S.kind !== 'dj') sfx.tick();
+  lastSec = sec;
+}
+requestAnimationFrame(loop);
+home();

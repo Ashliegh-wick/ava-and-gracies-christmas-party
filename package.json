@@ -1,0 +1,13 @@
+{
+  "name": "ava-and-gracies-christmas-party",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A family Christmas quiz for one TV and everyone's phones, hosted by Ava and Gracie",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": { "wrangler": "^4.157.0" }
+}
