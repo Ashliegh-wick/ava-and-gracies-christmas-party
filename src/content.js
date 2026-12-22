@@ -105,12 +105,17 @@ export const HITS = [
   ['One More Sleep', 'Leona Lewis'],
 ];
 
-// Party hits that aren't Christmas songs, from the 60s to now. Half the DJ turns come from here.
+// Songs that aren't Christmas ones: pop, rock and pop punk, from the 60s to now. Half the DJ turns come from here.
 export const CLASSICS = [
-  ['Dancing Queen', 'ABBA'], ["Don't Stop Me Now", 'Queen'], ['Sweet Caroline', 'Neil Diamond'], ["I'm a Believer", 'The Monkees'], ['Twist and Shout', 'The Beatles'],
-  ['Come On Eileen', 'Dexys Midnight Runners'], ['Livin\' on a Prayer', 'Bon Jovi'], ['Wake Me Up Before You Go-Go', 'Wham!'], ['Tainted Love', 'Soft Cell'], ['Girls Just Want to Have Fun', 'Cyndi Lauper'], ['Take On Me', 'a-ha'],
-  ['Wannabe', 'Spice Girls'], ['Wonderwall', 'Oasis'], ['Common People', 'Pulp'], ['Angels', 'Robbie Williams'], ['Tubthumping', 'Chumbawamba'], ['Reach', 'S Club 7'],
-  ['Mr. Brightside', 'The Killers'], ['Crazy in Love', 'Beyoncé'], ['I Bet You Look Good on the Dancefloor', 'Arctic Monkeys'], ['Rolling in the Deep', 'Adele'], ['Uptown Funk', 'Mark Ronson and Bruno Mars'], ['Shake It Off', 'Taylor Swift'], ['Happy', 'Pharrell Williams'],
+  // Pop punk
+  ['All the Small Things', 'blink-182'], ['Basket Case', 'Green Day'], ['Sk8er Boi', 'Avril Lavigne'], ['Teenage Dirtbag', 'Wheatus'], ['In Too Deep', 'Sum 41'], ["Sugar, We're Goin Down", 'Fall Out Boy'],
+  ['Misery Business', 'Paramore'], ['I Write Sins Not Tragedies', 'Panic! at the Disco'], ["What I Go to School For", 'Busted'], ['The Middle', 'Jimmy Eat World'], ['Self Esteem', 'The Offspring'], ['Teenagers', 'My Chemical Romance'],
+  // Rock
+  ["Don't Stop Me Now", 'Queen'], ["Livin' on a Prayer", 'Bon Jovi'], ['Twist and Shout', 'The Beatles'], ['Wonderwall', 'Oasis'], ['Mr. Brightside', 'The Killers'], ['I Bet You Look Good on the Dancefloor', 'Arctic Monkeys'],
+  ['Go Your Own Way', 'Fleetwood Mac'], ['Teenage Kicks', 'The Undertones'], ['Sex on Fire', 'Kings of Leon'], ['Common People', 'Pulp'], ['Should I Stay or Should I Go', 'The Clash'], ['I Love Rock and Roll', 'Joan Jett and the Blackhearts'],
+  // Pop
+  ['Dancing Queen', 'ABBA'], ['Come On Eileen', 'Dexys Midnight Runners'], ['Take On Me', 'a-ha'], ['Girls Just Want to Have Fun', 'Cyndi Lauper'], ['Tainted Love', 'Soft Cell'], ['Wannabe', 'Spice Girls'],
+  ['Angels', 'Robbie Williams'], ['Crazy in Love', 'Beyoncé'], ['Shake It Off', 'Taylor Swift'], ['Uptown Funk', 'Mark Ronson and Bruno Mars'], ['Rolling in the Deep', 'Adele'], ["I'm a Believer", 'The Monkees'],
 ];
 
 // Out-of-copyright carols as [note:beats]. The TV plays them with made-up instruments, so there are no recordings.
