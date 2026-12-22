@@ -103,10 +103,12 @@ export function build(state) {
   }, { tune: { bpm: c.bpm, notes: c.notes, band: bands[n % bands.length] } })));
 
   if (people.length >= 2) {
-    // Turns alternate between Christmas songs and all-time hits, in a random order. Wrong answers come from the same list.
+    // Everyone DJs twice: one Christmas song and one of the family's favourites. Wrong answers come from the same list.
     const oneEach = list => list.filter((h, i) => list.findIndex(x => x[1] === h[1]) === i); // never the same artist twice
     const pools = shuffle([set.hits, set.classics]).map(pool => ({ pool, songs: oneEach(shuffle(pool)) }));
-    round('dj', shuffle(people).slice(0, state.rehearsal ? 2 : 6).map((dj, n) => djStep(pools[n % 2].pool, pools[n % 2].songs[n >> 1], dj)));
+    const order = shuffle(people);
+    const turns = state.rehearsal ? order.slice(0, 2).map((dj, n) => [dj, n % 2]) : [0, 1].flatMap(go => order.map((dj, n) => [dj, (n + go) % 2]));
+    round('dj', turns.map(([dj, p]) => djStep(pools[p].pool, pools[p].songs.shift(), dj)));
   }
   if (people.length >= 3) round('who', whoSteps(state, state.rehearsal ? 2 : 8));
 
@@ -261,7 +263,9 @@ export function djSwap(state, id) {
   const set = state.rehearsal ? content.REHEARSAL : { hits: content.HITS, classics: content.CLASSICS };
   const pool = [set.hits, set.classics].find(list => list.some(h => h[0] === s.song.title));
   const used = new Set(state.steps.filter(x => x.song).map(x => x.song.title));
-  const spare = shuffle(pool.filter(h => !used.has(h[0])))[0];
+  const artists = new Set(state.steps.filter(x => x.song && x !== s).map(x => x.song.artist));
+  const fresh = shuffle(pool.filter(h => !used.has(h[0])));
+  const spare = fresh.find(h => !artists.has(h[1])) || fresh[0];
   if (!spare) return false;
   Object.assign(s, djStep(pool, spare, id));
   return true;

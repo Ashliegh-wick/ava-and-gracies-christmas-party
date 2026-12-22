@@ -55,11 +55,17 @@ test('a full four-player game runs to the end, everyone draws and DJs once', () 
       } else g.skip(s, now);
     }
     assert.equal(s.phase, 'final');
-    assert.deepEqual(kinds, { quiz: 10, carol: 6, dj: 4, who: 8, final: 1 });
-    assert.equal(new Set(djs).size, 4);
+    assert.deepEqual(kinds, { quiz: 10, carol: 6, dj: 8, who: 8, final: 1 });
+    assert.equal(djs.length, 8);
+    for (const id of everyone(s)) {
+      const mine = s.steps.filter(x => x.dj === id).map(x => c.CLASSICS.some(h => h[0] === x.song.title));
+      assert.deepEqual(mine.sort(), [false, true], 'one Christmas song and one favourite each');
+    }
+    assert.ok(djs.every((id, n) => id !== djs[n + 1]), 'nobody DJs twice in a row');
     const played = s.steps.filter(x => x.song).map(x => x.song.title);
-    assert.equal(new Set(played).size, 4);
-    assert.equal(played.filter(x => c.CLASSICS.some(h => h[0] === x)).length, 2);
+    assert.equal(new Set(played).size, 8);
+    assert.equal(new Set(s.steps.filter(x => x.song && c.CLASSICS.some(h => h[0] === x.song.title)).map(x => x.song.artist)).size, 4);
+    assert.equal(played.filter(x => c.CLASSICS.some(h => h[0] === x)).length, 4);
     assert.equal(new Set(drawers).size, 4);
     assert.ok(Object.values(s.players).every(p => p.score >= 0));
   }

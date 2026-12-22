@@ -16,7 +16,7 @@ If a phone dies, open the page on another one and tap the same name: the points 
 ## Rounds
 1. The Big Christmas Quiz: 10 questions
 2. Name That Carol: 6 tunes played by the TV
-3. Pass the DJ: everyone plays one song from their own phone (half Christmas, half all-time hits)
+3. Pass the DJ: everyone plays two songs from their own phone, one Christmas and one family favourite
 4. Who Said That?: guess who wrote each secret answer
 5. Team Ava v Team Gracie: drawing in random pairs, with steals
 6. The Last Biscuit: bet your points on one question
