@@ -20,3 +20,4 @@ input { width: 100%; border: 3px solid var(--shade); border-radius: 12px; backgr
 .rank { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-weight: 700; } .rank span:last-child { margin-left: auto; font-family: var(--display); font-weight: 400; } .rank .bauble { --s: 36px; } .rank + .rank { border-top: 2px solid var(--shade); }
 #net { position: fixed; z-index: 9; left: 0; right: 0; top: 0; background: var(--gold); text-align: center; font-weight: 700; padding: 10px; }
 @media (max-width: 350px) { .tool { font-size: 13px; } }
+@media (max-height: 600px) { .opt { min-height: 54px; padding: 8px 14px; } main:not(.mid) { gap: 9px; padding-top: 8px; padding-bottom: 8px; } .label.q { padding: 12px 14px; } footer button { min-height: 44px; padding: 8px 18px; } }

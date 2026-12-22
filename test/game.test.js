@@ -78,7 +78,7 @@ test('nothing on any screen gives an answer away early', () => {
     const st = g.step(s);
     for (const v of [g.hostView(s, everyone(s), 0), ...Object.keys(s.players).map(id => g.playerView(s, id, everyone(s), 0))]) {
       const text = JSON.stringify(v);
-      if (s.phase === 'ask') { assert.equal(v.q.correct, null); assert.equal(v.q.fact, ''); assert.equal(v.q.author, null); }
+      if (['ask', 'hold'].includes(s.phase)) { assert.equal(v.q.correct, null); assert.equal(v.q.fact, ''); assert.equal(v.q.author, null); }
       if (s.phase === 'ask' && st.author && v.role === 'host') assert.ok(!text.includes('isAuthor'));
       if (s.phase === 'ready' && v.me?.id !== st.dj) assert.ok(!text.includes(st.song.title));
       if (s.phase === 'draw' && v.me?.id !== st.drawer) assert.ok(!text.includes(`"word":"${st.word}"`));
@@ -108,13 +108,19 @@ test('steals open near the end and score for the other team', () => {
   g.tick(s, at);
   assert.ok(s.draw.stealing);
   assert.equal(g.guess(s, rival, st.word, at + 10), 'correct');
-  assert.equal(s.players[rival].gain, 500);
+  assert.equal(s.players[rival].gain, 1000);
   assert.equal(s.players[st.drawer].gain, 0);
 });
 
 test('bets, fooling people and the DJ all pay out', () => {
   const s = four();
   g.start(s, 0);
+  while (g.step(s).kind !== 'who' || s.phase !== 'ask') g.skip(s, 0);
+  const { author, options } = g.step(s);
+  assert.equal(g.answer(s, author, 0, 0), false);
+  for (const id of g.answerers(s)) g.answer(s, id, options.findIndex(o => o !== id && o !== author), 0);
+  g.advance(s, 0);
+  assert.equal(s.players[author].gain, 900);
   while (g.step(s).kind !== 'dj' || s.phase !== 'ready') g.skip(s, 0);
   const before = g.step(s).song.title;
   assert.ok(g.djSwap(s, g.step(s).dj));
@@ -124,17 +130,16 @@ test('bets, fooling people and the DJ all pay out', () => {
   g.answer(s, g.answerers(s)[0], g.step(s).correct, 0);
   g.advance(s, 0);
   assert.equal(s.players[dj].gain, 700);
-  while (g.step(s).kind !== 'who' || s.phase !== 'ask') g.skip(s, 0);
-  const { author, options } = g.step(s);
-  assert.equal(g.answer(s, author, 0, 0), false);
-  for (const id of g.answerers(s)) g.answer(s, id, options.findIndex(o => o !== id && o !== author), 0);
-  g.advance(s, 0);
-  assert.equal(s.players[author].gain, 900);
   while (s.phase !== 'bet') g.skip(s, 0);
   s.players.david.score = 0; s.players.michelle.score = 4000;
   g.bet(s, 'david', 3); g.bet(s, 'michelle', 2);
   g.advance(s, 0);
   g.answer(s, 'david', g.step(s).correct, 0); g.answer(s, 'michelle', (g.step(s).correct + 1) % 4, 0);
+  assert.ok(!g.everyoneDone(s, new Set(['david', 'michelle'])), 'the last question waits for phones that dropped out');
+  g.advance(s, 0);
+  assert.equal(s.phase, 'hold');
+  assert.ok(g.hostView(s, everyone(s), 0).q.correct === null);
+  assert.equal(s.players.david.score, 0);
   g.advance(s, 0);
   assert.equal(s.players.david.score, 1000);
   assert.equal(s.players.michelle.score, 2000);
@@ -162,4 +167,19 @@ test('the rehearsal shares nothing with the real game', () => {
   const real = new Set([...c.QUIZ.flat().map(x => x.text), ...c.HITS.map(h => h[0]), ...c.CLASSICS.map(h => h[0]), ...c.CAROLS.map(x => x.name), ...c.WORDS]);
   const r = c.REHEARSAL;
   for (const x of [...r.quiz.flat().map(x => x.text), ...r.hits.map(h => h[0]), ...r.classics.map(h => h[0]), ...r.carols.map(x => x.name), ...r.words]) assert.ok(!real.has(x), x);
+});
+
+test('someone who has not started drawing keeps their turn, and secrets avoid the same author twice running', () => {
+  for (let n = 0; n < 100; n++) {
+    const s = four();
+    g.start(s, 0);
+    const authors = s.steps.filter(x => x.author).map(x => x.author);
+    assert.ok(authors.every((a, i) => a !== authors[i + 1]));
+    assert.deepEqual(s.steps.filter(x => x.k === 'intro').map(x => x.kind), ['quiz', 'carol', 'who', 'dj', 'draw', 'final']);
+  }
+  const s = four();
+  g.start(s, 0);
+  while (s.phase !== 'draw') g.skip(s, 0);
+  g.tick(s, 50_000);
+  assert.equal(s.phase, 'draw');
 });

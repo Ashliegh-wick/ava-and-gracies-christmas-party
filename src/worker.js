@@ -78,6 +78,7 @@ export class Room extends DurableObject {
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server, [attachment.role]);
       server.serializeAttachment(attachment);
+      if (attachment.role === 'host' && this.state.tvGone) game.resume(this.state, Date.now()); // the TV is back
       await this.save();
       queueMicrotask(() => {
         this.broadcast();
@@ -113,7 +114,7 @@ export class Room extends DurableObject {
       case 'pause': changed = game.pause(s, now); break;
       case 'resume': changed = game.resume(s, now); break;
       // The step number stops two people pressing Next together from skipping twice.
-      case 'skip': changed = msg.at === `${s.i}:${s.phase}` && game.skip(s, now); break;
+      case 'skip': changed = msg.at === `${s.i}:${s.phase}` && now - (s.enteredAt || 0) > 700 && game.skip(s, now); break; // and ignore double taps
       case 'restart': if (role === 'host') { game.restart(s); changed = true; } break;
       case 'remove':
         if (role === 'host' && game.removePlayer(s, msg.id)) {
@@ -172,6 +173,9 @@ export class Room extends DurableObject {
   async webSocketError(ws) { await this.onLeave(ws); }
   async onLeave(ws) {
     if (!this.state) return;
+    // If the TV goes, wait for it. It carries on by itself when it's back.
+    const wasTv = ws.deserializeAttachment()?.role === 'host';
+    if (wasTv && !this.ctx.getWebSockets('host').some(w => w !== ws && w.readyState === 1) && game.pause(this.state, Date.now())) { this.state.tvGone = true; await this.save(); }
     this.broadcast(ws); // a phone going to sleep never skips anyone's turn: the clock does that
   }
 

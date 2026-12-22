@@ -21,7 +21,15 @@ export const clock = {
 
 // ---------- Live connection, with automatic reconnect ----------
 export function connect(path, { onMessage, onStatus, onFatal }) {
-  let ws, ping, timer, tries = 0, closed = false;
+  let ws, ping, timer, wait, heard = 0, tries = 0, closed = false;
+  // A phone can lose its connection without noticing (after Spotify, or a Wi-Fi change). If a ping gets no reply, start again.
+  const check = () => {
+    if (closed || ws.readyState !== 1) return;
+    const before = heard, mine = ws;
+    mine.send('{"type":"ping"}');
+    clearTimeout(wait);
+    wait = setTimeout(() => { if (!closed && mine === ws && heard === before) { onStatus?.(false); tries = 0; open(); mine.close(); } }, 3500);
+  };
   function open() {
     clearTimeout(timer);
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}${path}`);
@@ -30,10 +38,11 @@ export function connect(path, { onMessage, onStatus, onFatal }) {
       tries = 0;
       onStatus?.(true);
       clearInterval(ping);
-      ping = setInterval(() => mine.readyState === 1 && mine.send('{"type":"ping"}'), 20000);
+      ping = setInterval(check, 8000);
     });
     mine.addEventListener('message', ev => {
       if (mine !== ws) return;
+      heard += 1;
       const msg = JSON.parse(ev.data);
       if (msg.type === 'pong') return;
       if (msg.now) clock.offset = msg.now - Date.now();
@@ -49,8 +58,8 @@ export function connect(path, { onMessage, onStatus, onFatal }) {
   }
   open();
   // Coming back from Spotify or a locked screen: reconnect straight away rather than waiting.
-  document.addEventListener('visibilitychange', () => { if (!closed && document.visibilityState === 'visible' && ws.readyState > 1) { tries = 0; open(); } });
-  return { send(obj) { if (ws.readyState === 1) { ws.send(JSON.stringify(obj)); return true; } return false; }, close() { closed = true; clearTimeout(timer); clearInterval(ping); ws.close(); } };
+  document.addEventListener('visibilitychange', () => { if (closed || document.visibilityState !== 'visible') return; if (ws.readyState > 1) { tries = 0; open(); } else check(); });
+  return { send(obj) { if (ws.readyState === 1) { ws.send(JSON.stringify(obj)); return true; } return false; }, close() { closed = true; clearTimeout(timer); clearTimeout(wait); clearInterval(ping); ws.close(); } };
 }
 
 export function countUp(root) {

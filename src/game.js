@@ -1,7 +1,7 @@
 // The rules of Ava & Gracie's Christmas Party. Pure functions on the room state: no network or storage here, so it can be tested.
 //
 // When the game starts, build() lays out the whole evening as a flat list of steps. The game then walks through them:
-//   intro → (ready →) ask → reveal → … → standings, and at the end bet → ask → reveal → final
+//   intro → (ready →) ask → reveal → … → standings, and at the end bet → ask → hold (drum roll) → reveal → final
 import * as content from './content.js';
 
 export const NAMES = ['David', 'Michelle', 'Matthew', 'Ashliegh'];
@@ -21,11 +21,11 @@ export const ROUNDS = {
 };
 
 const T = {
-  intro: 12_000, standings: 11_000, reveal: 11_000, ready: 120_000, bet: 30_000, drawReveal: 9_000,
-  quiz: 25_000, carol: 30_000, dj: 40_000, who: 30_000, final: 35_000, draw: 70_000,
+  intro: 12_000, standings: 11_000, reveal: 11_000, whoReveal: 18_000, finalReveal: 14_000, hold: 4_500, ready: 300_000, bet: 45_000, drawReveal: 9_000,
+  quiz: 25_000, carol: 30_000, dj: 40_000, who: 30_000, final: 35_000, draw: 90_000,
 };
-export const STEAL_MS = 25_000; // the other team can guess for the last 25 seconds
-const BLANK_MS = 25_000; // nothing drawn after this long: move on
+export const STEAL_MS = 35_000; // the other team can guess for the last 35 seconds
+const DRAW_WORTH = 2; // drawing pays double: only four turns, and it's the last round before the bet
 
 const str = (v, max) => (typeof v === 'string' ? [...v.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim() : '');
 export const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
@@ -102,6 +102,8 @@ export function build(state) {
     answers: [c.name, ...shuffle(carolNames.filter(x => x !== c.name)).slice(0, 3)],
   }, { tune: { bpm: c.bpm, notes: c.notes, band: bands[n % bands.length] } })));
 
+  if (people.length >= 3) round('who', whoSteps(state, state.rehearsal ? 2 : 8));
+
   if (people.length >= 2) {
     // Everyone DJs twice: one Christmas song and one of the family's favourites. Wrong answers come from the same list.
     const oneEach = list => list.filter((h, i) => list.findIndex(x => x[1] === h[1]) === i); // never the same artist twice
@@ -110,7 +112,6 @@ export function build(state) {
     const turns = state.rehearsal ? order.slice(0, 2).map((dj, n) => [dj, n % 2]) : [0, 1].flatMap(go => order.map((dj, n) => [dj, (n + go) % 2]));
     round('dj', turns.map(([dj, p]) => djStep(pools[p].pool, pools[p].songs.shift(), dj)));
   }
-  if (people.length >= 3) round('who', whoSteps(state, state.rehearsal ? 2 : 8));
 
   if (people.length >= 2) {
     // Random teams, then the teams take turns to draw.
@@ -135,7 +136,9 @@ function whoSteps(state, max) {
   // Skip an answer two people both gave: there'd be no fair way to mark it.
   const unique = x => !all.some(p => p.id !== x.id && norm(p.secrets[x.i]) === norm(x.text));
   const picks = perPerson.map(list => list.filter(unique).slice(0, 2)).flat();
-  const order = shuffle(picks).slice(0, max);
+  // Nobody has to sit out twice in a row, if it can be helped.
+  let order = shuffle(picks).slice(0, max);
+  for (let n = 0; n < 200 && order.some((x, i) => x.id === order[i + 1]?.id); n++) order = shuffle(order);
   const people = all.map(p => p.id);
   return order.map(x => ({ k: 'ask', text: content.SECRETS[x.i].show, quote: x.text, author: x.id, options: people, correct: people.indexOf(x.id), fact: '' }));
 }
@@ -174,6 +177,7 @@ function next(state, now) {
 
 function enter(state, phase, ms, now) {
   state.phase = phase;
+  state.enteredAt = now;
   state.endsAt = now + ms;
 }
 
@@ -192,7 +196,10 @@ export function advance(state, now) {
     case 'intro': case 'standings': case 'reveal': case 'drawReveal': next(state, now); return true;
     case 'ready': next(state, now); return true; // the DJ never pressed play
     case 'bet': next(state, now); return true;
-    case 'ask': mark(state); enter(state, 'reveal', T.reveal, now); return true;
+    case 'ask':
+      if (s.kind === 'final') { enter(state, 'hold', T.hold, now); return true; }
+      mark(state); enter(state, 'reveal', s.kind === 'who' ? T.whoReveal : T.reveal, now); return true;
+    case 'hold': mark(state); enter(state, 'reveal', T.finalReveal, now); return true;
     case 'draw': enter(state, 'drawReveal', T.drawReveal, now); return true;
     default: return !!s && false;
   }
@@ -245,8 +252,9 @@ const allOf = (ids, connected, has) => {
 // True when everyone still connected has done their bit, so there's no need to run down the clock.
 export function everyoneDone(state, connected) {
   if (state.pausedLeft !== null) return false;
+  // The last bet waits for everyone, so a phone dropping out for a moment can't cost someone the game.
+  if (step(state)?.kind === 'final') return Object.keys(state.players).every(id => (state.phase === 'bet' ? state.bets[id] !== undefined : state.phase === 'ask' && state.answers[id]));
   if (state.phase === 'ask') return allOf(answerers(state), connected, id => state.answers[id]);
-  if (state.phase === 'bet') return allOf(Object.keys(state.players), connected, id => state.bets[id] !== undefined);
   return false;
 }
 
@@ -273,10 +281,11 @@ export function djSwap(state, id) {
 
 // ---------- Last bet ----------
 export const stakeFor = p => Math.max(p.score, MIN_STAKE);
+const betFor = (p, share) => (share === 1 ? stakeFor(p) : Math.round((stakeFor(p) * share) / 10) * 10);
 export function bet(state, id, n) {
   const p = state.players[id];
   if (state.phase !== 'bet' || state.pausedLeft !== null || !p || !Number.isInteger(n) || BETS[n] === undefined) return false;
-  state.bets[id] = Math.round((stakeFor(p) * BETS[n]) / 10) * 10;
+  state.bets[id] = betFor(p, BETS[n]);
   return true;
 }
 
@@ -309,7 +318,7 @@ export function guess(state, id, text, now) {
   if (g === w || (w.length >= 5 && oneEdit(g, w))) {
     const team = state.teams[id];
     const own = team === state.teams[s.drawer];
-    const pts = own ? points(now - state.askedAt, T.draw) : 500;
+    const pts = DRAW_WORTH * (own ? points(now - state.askedAt, T.draw) : 500);
     for (const p of Object.values(state.players)) {
       p.gain = state.teams[p.id] === team ? pts : 0;
       p.score += p.gain;
@@ -327,10 +336,7 @@ export function guess(state, id, text, now) {
 export function nextWake(state) {
   if (state.pausedLeft !== null || state.endsAt === null) return null;
   const times = [state.endsAt];
-  if (state.phase === 'draw') {
-    if (!state.draw.stealing) times.push(state.endsAt - STEAL_MS);
-    if (!state.draw.drew) times.push(state.askedAt + BLANK_MS);
-  }
+  if (state.phase === 'draw' && !state.draw.stealing) times.push(state.endsAt - STEAL_MS);
   return Math.min(...times);
 }
 
@@ -338,10 +344,7 @@ export function tick(state, now) {
   let changed = false;
   for (let n = 0; n < 50; n++) {
     if (state.pausedLeft !== null || state.endsAt === null) break;
-    if (state.phase === 'draw') {
-      if (!state.draw.stealing && now >= state.endsAt - STEAL_MS) { state.draw.stealing = true; changed = true; }
-      if (!state.draw.drew && now >= state.askedAt + BLANK_MS) { noScore(state); advance(state, now); changed = true; continue; }
-    }
+    if (state.phase === 'draw' && !state.draw.stealing && now >= state.endsAt - STEAL_MS) { state.draw.stealing = true; changed = true; }
     if (now < state.endsAt) break;
     if (state.phase === 'draw') noScore(state);
     advance(state, now);
@@ -360,6 +363,7 @@ export function pause(state, now) {
 
 export function resume(state, now) {
   if (state.pausedLeft === null) return false;
+  state.tvGone = false;
   state.endsAt = now + state.pausedLeft;
   if (state.askedAt !== null) state.askedAt += now - state.pausedAt;
   state.pausedLeft = null;
@@ -397,7 +401,7 @@ function common(state, now) {
   if (s && ROUNDS[s.kind]) Object.assign(v, { title: ROUNDS[s.kind].title, how: ROUNDS[s.kind].how });
   if (['ask', 'ready', 'draw'].includes(state.phase)) v.length = T[state.phase === 'ready' ? 'ready' : s.kind];
   if (s?.dj) v.dj = s.dj;
-  if (state.phase === 'ask' || state.phase === 'reveal') {
+  if (['ask', 'hold', 'reveal'].includes(state.phase)) {
     const reveal = state.phase === 'reveal';
     v.q = {
       text: s.text, quote: s.quote || '',
@@ -419,8 +423,9 @@ export function hostView(state, connected, now) {
   const s = step(state);
   return {
     ...common(state, now), role: 'host',
+    tvGone: !!state.tvGone,
     tune: s?.tune && ['ask', 'reveal'].includes(state.phase) ? s.tune : null,
-    players: ranking(state).map(p => ({ ...p, connected: connected.has(p.id), secrets: secretsDone(state.players[p.id]), done: state.phase === 'bet' ? state.bets[p.id] !== undefined : !!state.answers[p.id], choice: state.phase === 'reveal' ? state.answers[p.id]?.choice ?? null : null, bet: state.phase === 'reveal' && s.kind === 'final' ? state.bets[p.id] ?? 0 : null })),
+    players: ranking(state).map(p => ({ ...p, connected: connected.has(p.id), secrets: secretsDone(state.players[p.id]), done: state.phase === 'bet' ? state.bets[p.id] !== undefined : !!state.answers[p.id], choice: state.phase === 'reveal' ? state.answers[p.id]?.choice ?? null : null, bet: ['ask', 'hold', 'reveal'].includes(state.phase) && s.kind === 'final' ? state.bets[p.id] ?? 0 : null })),
     waitingFor: state.phase === 'ask' ? answerers(state).length : Object.keys(state.players).length,
     startedAt: state.startedAt,
   };
@@ -429,12 +434,12 @@ export function hostView(state, connected, now) {
 export function playerView(state, id, connected, now) {
   const s = step(state);
   const p = state.players[id];
-  const v = { ...common(state, now), role: 'player', players: ranking(state).map(x => ({ ...x, connected: connected.has(x.id) })), me: ranking(state).find(x => x.id === id) || null };
+  const v = { ...common(state, now), role: 'player', players: ranking(state).map(x => ({ ...x, connected: connected.has(x.id), ready: secretsDone(state.players[x.id]) })), me: ranking(state).find(x => x.id === id) || null };
   if (!p) return v;
   if (state.phase === 'lobby') Object.assign(v, { prompts: content.SECRETS.map(x => x.ask), secrets: p.secrets, secretsDone: secretsDone(p) });
   if (state.phase === 'ready' && s.dj === id) v.song = s.song;
-  if (state.phase === 'ask' || state.phase === 'reveal') Object.assign(v, { mine: state.answers[id]?.choice ?? null, isDj: s.dj === id, isAuthor: s.author === id, song: s.dj === id ? s.song : null, bet: s.kind === 'final' ? state.bets[id] ?? 0 : null });
-  if (state.phase === 'bet') Object.assign(v, { stake: stakeFor(p), bet: state.bets[id] ?? null, bets: BETS.map(b => Math.round((stakeFor(p) * b) / 10) * 10) });
+  if (['ask', 'hold', 'reveal'].includes(state.phase)) Object.assign(v, { mine: state.answers[id]?.choice ?? null, isDj: s.dj === id, isAuthor: s.author === id, song: s.dj === id ? s.song : null, bet: s.kind === 'final' ? state.bets[id] ?? 0 : null });
+  if (state.phase === 'bet') Object.assign(v, { stake: stakeFor(p), bet: state.bets[id] ?? null, bets: BETS.map(b => betFor(p, b)) });
   if (state.phase === 'draw') Object.assign(v, { word: s.drawer === id ? s.word : null, canGuess: canGuess(state, id) });
   return v;
 }
