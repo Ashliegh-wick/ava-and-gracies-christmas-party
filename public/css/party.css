@@ -33,11 +33,11 @@ button:disabled { cursor: default; }
 .dog { display: block; overflow: visible; }
 .dog .eye { transform-box: fill-box; transform-origin: center; animation: blink 5.3s infinite; }
 .gracie .eye { animation-delay: -2.1s; }
-.dog .earL, .dog .earR { transform-box: fill-box; }
-.dog .earL { transform-origin: 80% 5%; } .dog .earR { transform-origin: 20% 5%; }
-.happy .earL { animation: flapL .7s ease-in-out infinite; } .happy .earR { animation: flapR .7s ease-in-out infinite; }
-.shock .earL { transform: rotate(14deg); } .shock .earR { transform: rotate(-14deg); }
+.dog .earL, .dog .earR2 { transform-box: fill-box; transform-origin: 85% 4%; }
+
+.happy .earL, .happy .earR2 { animation: flapL .7s ease-in-out infinite; }
+.shock .earL, .shock .earR2 { transform: rotate(10deg); }
 @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.08); } }
-@keyframes flapL { 50% { transform: rotate(11deg); } } @keyframes flapR { 50% { transform: rotate(-11deg); } }
+@keyframes flapL { 50% { transform: rotate(11deg); } }
 @keyframes pop { from { opacity: 0; transform: scale(.7) translateY(14px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; } }
