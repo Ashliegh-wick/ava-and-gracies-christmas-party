@@ -13,7 +13,7 @@ const set = (html, mid = false) => { main.innerHTML = html; main.classList.toggl
 // ---------- Joining ----------
 function askPin(error = '') {
   wrap(document.body, 'lobby'); top.innerHTML = ''; foot.innerHTML = '';
-  set(`<div class="pair">${ava('happy')}${gracie('idle')}</div><form class="label stack" id="pinForm"><h1>Ava & Gracie’s Christmas Party</h1><label class="f">Number on the TV<input class="pin" id="pin" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000"></label>${error ? `<p role="alert"><b>${esc(error)}</b></p>` : ''}<button class="btn">Next</button></form><a class="on" style="text-align:center;padding:12px" href="/tv">Setting up the TV? Go here</a>`, true);
+  set(`<div class="pair">${ava('happy')}${gracie('blep')}</div><form class="label stack" id="pinForm"><h1>Ava & Gracie’s Christmas Party</h1><label class="f">Number on the TV<input class="pin" id="pin" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000"></label>${error ? `<p role="alert"><b>${esc(error)}</b></p>` : ''}<button class="btn">Next</button></form><a class="on" style="text-align:center;padding:12px" href="/tv">Setting up the TV? Go here</a>`, true);
   $('pinForm').addEventListener('submit', e => { e.preventDefault(); pin = $('pin').value.replace(/\D/g, ''); pin.length === 4 ? pickName() : askPin('The number has four digits.'); });
 }
 async function pickName(error = '') {
@@ -111,7 +111,7 @@ const screens = {
   },
   intro() { set(`<div class="on stack"><p><b>${S.kind === 'final' ? 'Last round' : `Round ${S.round} of ${S.rounds}`}</b></p><h1 style="font-size:48px">${esc(S.title)}</h1><p>${esc(S.how)}</p>${S.kind === 'draw' ? `<p><b>You’re in ${TEAM[S.me.team]}${mates()}.</b></p>` : ''}</div>`, true); },
   ready() {
-    if (!S.song) return wait(gracie('idle'), `${nm(S.dj)} is the DJ`, 'Get ready to name the song.');
+    if (!S.song) return wait(gracie('blep'), `${nm(S.dj)} is the DJ`, 'Get ready to name the song.');
     const q = encodeURIComponent(`${S.song.title} ${S.song.artist}`);
     set(`<p class="on"><b>You’re the DJ. Hide your screen!</b></p><div class="label stack"><p>Play this out loud</p><p class="song">${esc(S.song.title)}</p><p class="quiet">${esc(S.song.artist)}</p></div><div class="links"><a class="btn" target="_blank" rel="noopener" href="https://open.spotify.com/search/${q}">Spotify</a><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}">YouTube</a></div><p class="on">Start it from the beginning, then come back here.</p><button class="btn gold" data-do="playing">It’s playing!</button><button class="link" data-do="swap">Can’t find it? Give me another</button>`);
   },

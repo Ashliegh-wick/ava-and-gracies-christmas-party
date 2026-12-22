@@ -1,4 +1,4 @@
-// Ava (springer spaniel) and Gracie (black Lab), drawn from their photos. Moods: idle, happy, shock, smug, and toy (Ava only).
+// Ava (springer spaniel) and Gracie (black Lab), drawn from their photos. Moods: idle, happy, shock, smug, toy (Ava and her dummy) and blep (Gracie's tongue, which is always slightly out).
 const mirror = g => `<g transform="translate(300 0) scale(-1 1)">${g}</g>`;
 const strokes = (list, colour, w, extra = '') => `<g fill="none" stroke="${colour}" stroke-width="${w}" stroke-linecap="round" ${extra}>${list.map(d => `<path d="${d}"/>`).join('')}</g>`;
 
@@ -70,8 +70,8 @@ export function ava(mood = 'idle') {
 const gracieEar = `<path d="M106 80C84 80 69 100 62 128c-7 28-9 54-4 74 2 10 9 13 16 6 14-14 26-34 33-60z" fill="#0e0c12"/>
   <path d="M66 172c8-8 18-12 27-13-4 16-11 30-20 40-6-8-8-17-7-27z" fill="#2b2630"/>${strokes(['M66 172c8-8 18-12 27-13'], '#5a5262', 3)}${strokes(['M84 96c-10 14-14 30-17 48'], '#48414f', 5)}`;
 
-export function gracie(mood = 'idle') {
-  const m = mood === 'toy' ? 'idle' : mood;
+export function gracie(mood = 'blep') {
+  const m = mood === 'blep' ? 'idle' : mood;
   const look = m === 'idle' || m === 'smug' ? -3.5 : 0; // the famous side-eye
   return `<svg class="dog gracie ${m}" viewBox="0 0 300 340" role="img" aria-label="Gracie the black Labrador">
   <path d="M108 186h84c-2 32 10 48 24 66 18 22 26 52 26 88H58c0-36 8-66 26-88 14-18 26-34 24-66z" fill="#17141b"/>
@@ -88,7 +88,7 @@ export function gracie(mood = 'idle') {
   <g transform="translate(-14 0)"><g class="earL">${gracieEar}</g></g>${mirror(`<g transform="translate(-14 0)"><g class="earR2">${gracieEar}</g></g>`)}
   ${eye(115, 122, 11.5, '#b8652b', '#5c2a10', m, '#1b1820', look)}${eye(185, 122, 11.5, '#b8652b', '#5c2a10', m, '#1b1820', look)}
   ${nose(150, 166, 1.12, '#575160')}
-  ${mouth(150, 197, m, '#7d7686', 28)}
+  ${mood === 'blep' ? '<path d="M141 201q10 6 21 0c2 8 2 13 0 18-3 8-16 8-19 0-2-5-3-10-2-18z" fill="#ee8794"/><path d="M152 205q1 6 0 11" fill="none" stroke="#d0606f" stroke-width="2.500" stroke-linecap="round"/>' : ''}${mouth(150, 197, m, '#7d7686', 28)}
   ${strokes(['M118 188l-32 6', 'M120 195l-28 14', 'M182 188l32 6', 'M180 195l28 14'], '#8d8697', 1.2, 'opacity=".7"')}
   ${crown('#8fd0ff', '#4c9fe0', 148, 57, 5, 92)}
   </g>

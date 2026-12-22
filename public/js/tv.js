@@ -45,7 +45,7 @@ function say(key) {
   const list = LINES[key] || LINES.quiz;
   const n = (used[key] = ((used[key] ?? Math.floor(Math.random() * list.length)) + 1) % list.length);
   const [who, text, a, g] = list[n];
-  dogs.innerHTML = `<p class="bubble label ${who}"><small>${who === 'a' ? 'Ava' : 'Gracie'}</small>${esc(text)}</p><div class="duo">${ava(a)}${gracie(g)}</div>`;
+  dogs.innerHTML = `<p class="bubble label ${who}"><small>${who === 'a' ? 'Ava' : 'Gracie'}</small>${esc(text)}</p><div class="duo">${ava(a)}${gracie(g === 'idle' ? 'blep' : g)}</div>`;
 }
 
 // ---------- Home ----------
