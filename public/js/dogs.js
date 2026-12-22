@@ -31,9 +31,18 @@ const crown = (fill, dark, x, y, rot, w) => `<g transform="translate(${x} ${y}) 
 // Little brushed flecks, like the ticking on a springer's coat: [x, y, size, angle]
 const flecks = list => `<g fill="#2b2831">${list.map(([x, y, r, a = 20]) => `<ellipse cx="${x}" cy="${y}" rx="${r * .62}" ry="${r}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`;
 
-const avaEar = `<path d="M104 76C78 74 58 98 50 134 44 162 34 178 35 204c1 17-9 26-13 43 9-2 14-8 18-15-3 17-1 31-9 45 13-5 20-16 24-31 0 15 3 26-2 40 12-7 18-22 20-38 3 10 5 17 4 27 10-10 14-26 16-42 9-22 13-55 15-86z" fill="#1a171f"/>
-  ${strokes(['M78 96C62 118 60 146 52 172S42 212 38 232', 'M88 100c-13 26-12 56-20 84s-8 42-11 60', 'M98 118c-8 30-6 56-14 82s-7 34-9 48', 'M70 110c-9 18-12 34-17 50'], '#46404f', 3.5)}
-  ${strokes(['M84 92C70 116 66 150 60 178s-8 40-10 56', 'M94 128c-5 28-6 48-12 68'], '#6a6374', 1.8, 'opacity=".8"')}`;
+// Ava's curls: each lock is a wavy line from the top of the ear, flicking up at the end.
+const lock = ([x0, y0, x1, y1, amp, waves, flick]) => {
+  const pts = Array.from({ length: waves * 10 + 1 }, (_, i) => {
+    const t = i / (waves * 10), a = Math.sin(t * waves * Math.PI * 2) * amp * Math.min(1, t * 2.2);
+    return [x0 + (x1 - x0) * t ** .75 + a, y0 + (y1 - y0) * t];
+  });
+  return `M${pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L')}q${flick * .1} 13 ${flick * .65} 11t${flick * .45}-11`;
+};
+const LOCKS = [[84, 86, 36, 200, 5, 2, -10], [88, 88, 46, 228, 6, 2, -12], [92, 90, 60, 246, 6, 2, -12], [96, 94, 76, 252, 6, 2, 12], [99, 100, 90, 238, 5, 2, 5]];
+const avaEar = `<path d="M104 76C78 74 58 96 48 132 38 164 34 192 44 222 52 244 88 246 96 222 106 188 106 140 104 76z" fill="#1a171f"/>
+  ${strokes(LOCKS.map(lock), '#1a171f', 16, 'stroke-linejoin="round"')}
+  ${strokes(LOCKS.map(lock), '#443e4d', 3.4, 'stroke-linejoin="round"')}`;
 
 export function ava(mood = 'idle') {
   const m = mood === 'toy' ? 'idle' : mood;
