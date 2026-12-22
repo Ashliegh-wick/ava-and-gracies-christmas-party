@@ -1,4 +1,4 @@
-// Ava (springer spaniel) and Gracie (black Lab), drawn from their photos. Moods: idle, happy, shock, smug, toy (Ava and her dummy) and blep (Gracie's tongue, which is always slightly out) and wants (Gracie eyeing up Ava's dummy).
+// Ava (springer spaniel) and Gracie (black Lab), drawn from their photos. Moods: idle, happy, shock, smug, toy (Ava and her dummy) and blep (Gracie's tongue, which is always slightly out) and puppy (Gracie's puppy grin, for when Ava's dummy comes out).
 const mirror = g => `<g transform="translate(300 0) scale(-1 1)">${g}</g>`;
 const strokes = (list, colour, w, extra = '') => `<g fill="none" stroke="${colour}" stroke-width="${w}" stroke-linecap="round" ${extra}>${list.map(d => `<path d="${d}"/>`).join('')}</g>`;
 
@@ -70,26 +70,32 @@ export function ava(mood = 'idle') {
 const gracieEar = `<path d="M106 80C84 80 69 100 62 128c-7 28-9 54-4 74 2 10 9 13 16 6 14-14 26-34 33-60z" fill="#0e0c12"/>
   <path d="M66 172c8-8 18-12 27-13-4 16-11 30-20 40-6-8-8-17-7-27z" fill="#2b2630"/>${strokes(['M66 172c8-8 18-12 27-13'], '#5a5262', 3)}${strokes(['M84 96c-10 14-14 30-17 48'], '#48414f', 5)}`;
 
+// From her puppy photo: big shiny eyes looking up, tongue resting in an open grin, red collar with a grey clip.
+const pupEye = (x, y) => `<g class="eye"><ellipse cx="${x}" cy="${y}" rx="18" ry="17" fill="#0a080c"/><ellipse cx="${x}" cy="${y}" rx="15.5" ry="14.500" fill="#f7f1ea"/><circle cx="${x - 2.5}" cy="${y - 1}" r="13.5" fill="#4a2411"/><circle cx="${x - 2.5}" cy="${y + 1}" r="10.500" fill="#8a4a20"/><circle cx="${x - 2.5}" cy="${y - 1}" r="7.500" fill="#0a080c"/><circle cx="${x + 1.5}" cy="${y - 6}" r="4.500" fill="#fff"/><circle cx="${x - 7.5}" cy="${y + 5}" r="2" fill="#cfe4ff"/></g>`;
+const grin = `<path d="M150 172v10" stroke="#7d7686" stroke-width="3.5" stroke-linecap="round"/><path d="M112 183q18 7 38-1 22 9 42-8c1 24-16 46-41 46-22 0-37-14-39-37z" fill="#3a0d18"/><path d="M119 188l4 8 5-7zM184 182l-3 9-6-6z" fill="#fffaf0"/><path d="M124 203c6-11 19-13 27-9 9-5 21-4 26 4-4 13-14 19-26 19-13 0-23-5-27-14z" fill="#ee8794"/><path d="M151 197q2 8 0 15" stroke="#d0606f" stroke-width="2.500" fill="none" stroke-linecap="round"/><path d="M112 183q18 7 38-1 22 9 42-8" fill="none" stroke="#7d7686" stroke-width="3.500" stroke-linecap="round"/>`;
+const collar = `<path d="M99 226q51 36 102 0l5 19q-56 38-112 0z" fill="#ef3b32"/><path d="M95 240q55 37 110 0l1 5q-56 38-112 0z" fill="#b81f1a"/><g transform="rotate(3 150 253)"><rect x="126" y="242" width="50" height="22" rx="6" fill="#aab4ba"/><path d="M126 256h50v2q0 6-6 6h-38q-6 0-6-6z" fill="#7f8b93"/><ellipse cx="151" cy="253" rx="11" ry="5.500" fill="#1f5fc4"/></g><circle cx="113" cy="262" r="8" fill="none" stroke="#c9ced2" stroke-width="3.500"/>`;
+
 export function gracie(mood = 'blep') {
-  const wants = mood === 'wants';
-  const m = mood === 'blep' || wants ? 'idle' : mood;
-  const look = wants ? -5.5 : m === 'idle' || m === 'smug' ? -3.5 : 0; // the famous side-eye
+  const pup = mood === 'puppy';
+  const m = mood === 'blep' || pup ? 'idle' : mood;
+  const look = m === 'idle' || m === 'smug' ? -3.5 : 0; // the famous side-eye
   return `<svg class="dog gracie ${m}" viewBox="0 0 300 340" role="img" aria-label="Gracie the black Labrador">
   <path d="M108 186h84c-2 32 10 48 24 66 18 22 26 52 26 88H58c0-36 8-66 26-88 14-18 26-34 24-66z" fill="#17141b"/>
   <path d="M82 262c-8 22-10 48-8 78h20c-6-28-6-54 4-80-4-6-12-6-16 2zM218 262c8 22 10 48 8 78h-20c6-28 6-54-4-80 4-6 12-6 16 2z" fill="#3b3742" opacity=".75"/>
   ${strokes(['M122 232c10 14 18 20 28 22 10-2 18-8 28-22', 'M150 262c-2 26-2 50 0 78', 'M126 268c-4 24-4 46-2 72', 'M174 268c4 24 4 46 2 72'], '#37323e', 5)}
-  <g transform="rotate(${wants ? -13 : -5} 150 ${wants ? 215 : 200})">
+  ${pup ? collar : ''}
+  <g transform="rotate(${pup ? -11 : -5} 150 ${pup ? 215 : 200})">
   <path d="M150 44c38 0 62 20 66 56 2 24-4 42-15 58-6 24-8 42-18 55-8 10-19 14-33 14s-25-4-33-14c-10-13-12-31-18-55-11-16-17-34-15-58 4-36 28-56 66-56z" fill="#1b1820"/>
   <path d="M150 50c-7 22-7 44-3 66h6c4-22 4-44-3-66z" fill="#0f0d12"/>
   <path d="M112 66c10-8 20-11 28-11" fill="none" stroke="#454050" stroke-width="6" stroke-linecap="round"/>
-  <ellipse cx="121" cy="${m === 'shock' ? 94 : 101}" rx="11" ry="5.500" fill="#3d3846" transform="rotate(-20 121 101)"/><ellipse cx="179" cy="${m === 'shock' ? 94 : wants ? 92 : 101}" rx="11" ry="5.500" fill="#3d3846" transform="rotate(20 179 101)"/>
-  <path d="M150 122c20 0 30 14 34 34 3 16 4 30-1 44-5 15-17 22-33 22s-28-7-33-22c-5-14-4-28-1-44 4-20 14-34 34-34z" fill="#29252f"/>
+  <ellipse cx="121" cy="${m === 'shock' ? 94 : 101}" rx="11" ry="5.500" fill="#3d3846" transform="rotate(-20 121 101)"/><ellipse cx="179" cy="${m === 'shock' ? 94 : pup ? 95 : 101}" rx="11" ry="5.500" fill="#3d3846" transform="rotate(20 179 101)"/>
+  <g${pup ? ' transform="translate(150 152) scale(.98 .92) translate(-150 -160)"' : ''}><path d="M150 122c20 0 30 14 34 34 3 16 4 30-1 44-5 15-17 22-33 22s-28-7-33-22c-5-14-4-28-1-44 4-20 14-34 34-34z" fill="#29252f"/>
   <path d="M133 134q17-9 34 0" fill="none" stroke="#5b5464" stroke-width="5" stroke-linecap="round"/>
-  <path d="M126 208q24 15 48 0-5 15-24 15t-24-15z" fill="#3c3743"/>
-  <g transform="translate(-14 0)"><g class="earL">${gracieEar}</g></g>${mirror(`<g transform="translate(-14 0)${wants ? ' rotate(20 104 84)' : ''}"><g class="earR2">${gracieEar}</g></g>`)}
-  ${eye(115, 122, 11.5, '#b8652b', '#5c2a10', m, '#1b1820', look)}${eye(185, 122, 11.5, '#b8652b', '#5c2a10', m, '#1b1820', look)}
-  ${nose(150, 166, 1.12, '#575160')}
-  ${mood === 'blep' || wants ? '<path d="M142 206.500q4-1.500 8-6.500 4 5 9 6.500c2 6 2 11 0 16-3 7-15 7-18 0-1-5-1-10 1-16z" fill="#ee8794"/><path d="M152 205q1 6 0 11" fill="none" stroke="#d0606f" stroke-width="2.500" stroke-linecap="round"/>' : ''}${mouth(150, 197, m, '#7d7686', 28)}
+  <path d="M126 208q24 15 48 0-5 15-24 15t-24-15z" fill="#3c3743"/></g>
+  <g transform="translate(-14 0)${pup ? ' rotate(10 104 84)' : ''}"><g class="earL">${gracieEar}</g></g>${mirror(`<g transform="translate(-14 0)${pup ? ' rotate(24 104 84)' : ''}"><g class="earR2">${gracieEar}</g></g>`)}
+  ${pup ? pupEye(114, 121) + pupEye(186, 121) : eye(115, 122, 11.5, '#b8652b', '#5c2a10', m, '#1b1820', look) + eye(185, 122, 11.5, '#b8652b', '#5c2a10', m, '#1b1820', look)}
+  ${nose(150, pup ? 157 : 166, pup ? 1.02 : 1.12, '#575160')}
+  ${mood === 'blep' ? '<path d="M142 206.500q4-1.500 8-6.500 4 5 9 6.500c2 6 2 11 0 16-3 7-15 7-18 0-1-5-1-10 1-16z" fill="#ee8794"/><path d="M152 205q1 6 0 11" fill="none" stroke="#d0606f" stroke-width="2.500" stroke-linecap="round"/>' : ''}${pup ? `<g transform="translate(148 180) scale(.88) translate(-150 -180)">${grin}</g>` : mouth(150, 197, m, '#7d7686', 28)}
   ${strokes(['M118 188l-32 6', 'M120 195l-28 14', 'M182 188l32 6', 'M180 195l28 14'], '#8d8697', 1.2, 'opacity=".7"')}
   ${crown('#8fd0ff', '#4c9fe0', 148, 57, 5, 92)}
   </g>
