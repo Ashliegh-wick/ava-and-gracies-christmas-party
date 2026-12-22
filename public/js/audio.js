@@ -80,8 +80,9 @@ export function playTune({ bpm, notes, band }, skip = 0) {
 const LOOP = 'E5 G5 C6 G5 A5 G5 E5 - C5 E5 A5 E5 G5 E5 C5 - F5 A5 C6 A5 D6 C6 A5 F5 G5 B5 D6 B5 C6 - B5 -'.split(' ');
 const BASS = ['C3', 'A3', 'F3', 'G3'];
 let musicBus = null;
+const WAITING_MUSIC = false; // set to true to bring back the tune between rounds
 export function music(on) {
-  if (on && (muted || !audio.ready)) on = false;
+  if (on && (!WAITING_MUSIC || muted || !audio.ready)) on = false;
   if (!on) {
     clearInterval(musicTimer); musicTimer = null;
     if (musicBus) { const b = musicBus; musicBus = null; b.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => b.disconnect(), 1500); }
