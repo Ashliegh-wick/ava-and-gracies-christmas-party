@@ -29,7 +29,8 @@ const singing = (x, y, line, w) => `<g class="shut">${mouth(x, y, 'idle', line, 
 // The orange training dummy.
 const dummy = `<g transform="translate(144 218) rotate(-11) scale(.94 .9)"><path d="M88-13l24 1q12 3 12 11t-12 11l-24 1z" fill="#ff9a1f"/><rect x="-106" y="-21" width="200" height="42" rx="15" fill="#ff8a12"/><path d="M-94-16h176q8 0 10 8H-104q2-8 10-8z" fill="#ffb04a"/><g fill="#ffbd66">${Array.from({ length: 24 }, (_, i) => `<circle cx="${-88 + (i % 8) * 23 + (Math.floor(i / 8) % 2) * 11}" cy="${-8 + Math.floor(i / 8) * 11}" r="3"/>`).join('')}</g></g>`;
 
-const crown = (fill, dark, x, y, rot, w) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M${-w / 2} 0L${-w / 2 - 6}-44 ${-w / 4}-20 0-54 ${w / 4}-20 ${w / 2 + 6}-44 ${w / 2} 0q${-w / 2} 13 ${-w} 0z" fill="${fill}"/><path d="M${-w / 2} 0q${w / 2} 13 ${w} 0l1.5-11q${-w / 2} 13 ${-w - 3} 0z" fill="${dark}"/><path d="M0-54L${w / 4}-20 ${w / 4 - 4} 5Q0 8 0 6z" fill="${dark}" opacity=".28"/></g>`;
+// Party hats: a striped cone with a pom-pom.
+const crown = (fill, dark, x, y, rot, w) => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M${-w * .36} 4L0-76 ${w * .36} 4Q0 18 ${-w * .36} 4z" fill="${fill}"/><path d="M${-w * .245}-22Q0-10 ${w * .245}-22L${w * .165}-40Q0-32 ${-w * .165}-40zM${-w * .09}-56Q0-52 ${w * .09}-56L0-76z" fill="${dark}"/><path d="M0-76L${w * .36} 4Q18 12 8 11z" fill="#000" opacity=".12"/><circle cy="-77" r="11" fill="#fff7e8"/><circle cx="-3" cy="-80" r="4" fill="#fff"/></g>`;
 
 // Little brushed flecks, like the ticking on a springer's coat: [x, y, size, angle]
 const flecks = list => `<g fill="#2b2831">${list.map(([x, y, r, a = 20]) => `<ellipse cx="${x}" cy="${y}" rx="${r * .62}" ry="${r}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`;
@@ -68,7 +69,7 @@ export function ava(mood = 'idle', gear = '') {
   ${flecks([[178, 166, 5, -15], [181, 180, 3.6, 10], [122, 168, 3, 10], [120, 182, 2.4, 0], [128, 191, 2.2, 0], [173, 191, 2.6, 0], [136, 194, 2, 0], [163, 195, 2, 0]])}` : mood === 'sing' ? singing(150, 194, '#4a4450') : mouth(150, 194, m, '#4a4450')}
   ${nose(150, 164, 1.08, '#4a4652')}
   ${strokes(['M112 184l-34 4', 'M113 191l-31 12', 'M188 184l34 4', 'M187 191l31 12'], '#fff', 1.3, 'opacity=".75"')}
-  ${crown('#ffb52e', '#e58a12', 151, 60, -4, 96)}
+  ${crown('#ff6b8a', '#ffcf5a', 151, 60, -4, 96)}
   ${gear}
 </svg>`;
 }
@@ -103,7 +104,7 @@ export function gracie(mood = 'blep', gear = '') {
   ${nose(150, pup ? 157 : 166, pup ? 1.02 : 1.12, '#575160')}
   ${mood === 'blep' ? '<path d="M142 206.500q4-1.500 8-6.500 4 5 9 6.500c2 6 2 11 0 16-3 7-15 7-18 0-1-5-1-10 1-16z" fill="#ee8794"/><path d="M152 205q1 6 0 11" fill="none" stroke="#d0606f" stroke-width="2.500" stroke-linecap="round"/>' : ''}${pup ? `<g transform="translate(148 180) scale(.88) translate(-150 -180)">${grin}</g>` : mood === 'sing' ? singing(150, 197, '#7d7686', 28) : mouth(150, 197, m, '#7d7686', 28)}
   ${strokes(['M118 188l-32 6', 'M120 195l-28 14', 'M182 188l32 6', 'M180 195l28 14'], '#8d8697', 1.2, 'opacity=".7"')}
-  ${crown('#8fd0ff', '#4c9fe0', 148, 57, 5, 92)}
+  ${crown('#8fd0ff', '#fff7e8', 148, 57, 5, 92)}
   </g>
   ${gear}
 </svg>`;

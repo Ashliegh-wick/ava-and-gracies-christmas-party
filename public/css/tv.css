@@ -105,8 +105,8 @@ html, body { height: 100%; background: #120f14; overflow: hidden; }
 @keyframes twinkle { 50% { opacity: .55; } }
 .flash .bulb .glow { animation-duration: .35s; }
 #top { top: 34px; }
-.snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .snow i { position: absolute; top: -20px; width: var(--s); height: var(--s); border-radius: 50%; background: #fff7e8; opacity: .75; animation: snow linear infinite; }
-@keyframes snow { to { transform: translate(var(--d), 760px); } }
+.snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .snow i { position: absolute; top: -20px; width: var(--s); height: calc(var(--s) * 1.5); border-radius: 2px; background: var(--c); opacity: .8; animation: snow linear infinite; } .snow i.bub { top: auto; bottom: -20px; height: var(--s); border-radius: 50%; background: none; border: 2px solid #ffe9b0; opacity: .6; animation-name: bub; } @keyframes bub { to { transform: translate(var(--d), -770px); } }
+@keyframes snow { to { transform: translate(var(--d), 760px) rotate(720deg); } }
 .burst { position: absolute; z-index: 8; pointer-events: none; } .burst svg { position: absolute; width: 34px; height: 34px; margin: -17px; animation: burst 1.15s cubic-bezier(.1,.7,.3,1) both; }
 @keyframes burst { 0% { transform: scale(.2); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); opacity: 0; } }
 .row.first { position: relative; overflow: hidden; } .row.first::after { content: ''; position: absolute; top: -20px; bottom: -20px; width: 90px; left: -140px; background: rgba(255,255,255,.55); rotate: 18deg; animation: shine 2.6s 1.2s infinite; } @keyframes shine { 45%, 100% { left: 110%; } }
@@ -156,3 +156,18 @@ html, body { height: 100%; background: #120f14; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .rosette, .gallery .frame { animation: none; } }
 .blanks small { white-space: nowrap; } .blanks.long i { width: 22px; } .blanks.long .wd { gap: 7px; } .blanks.long { gap: 22px; }
 .easel .drawpts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; } .drawpts small { display: block; font-size: 20px; line-height: 1; }
+
+/* New Year */
+#controls .round::before { display: none; }
+.tomid { font-family: var(--display); font-size: 30px !important; color: var(--gold) !important; }
+.popper { position: absolute; left: 1060px; bottom: -40px; width: 120px; height: 330px; pointer-events: none; animation: bottle 3.4s both; } .bottle { width: 100%; overflow: visible; } .bottle .cork { animation: cork 1.5s .75s cubic-bezier(.1,.6,.4,1) both; }
+@keyframes bottle { 0% { transform: translateY(360px) rotate(-14deg); } 14% { transform: rotate(-14deg); } 17% { transform: rotate(-10deg); } 20% { transform: rotate(-18deg); } 24% { transform: translateY(16px) rotate(-14deg); } 30%, 85% { transform: rotate(-14deg); } 100% { transform: translateY(380px) rotate(-14deg); } }
+@keyframes cork { to { transform: translate(-60px, -780px) rotate(700deg); } }
+.spray { position: absolute; left: 60px; top: 40px; } .fz { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #ffe9a8; opacity: 0; animation: fizz 1.3s calc(.78s + var(--w)) ease-out; } @keyframes fizz { 0% { opacity: 1; transform: none; } 45% { opacity: 1; transform: translate(calc(var(--x) * .7), var(--y)); } 100% { opacity: 0; transform: translate(var(--x), 60px); } }
+.midnight { position: absolute; inset: 0; z-index: 30; background: radial-gradient(circle at 50% 40%, #2c3672, #0d1130 75%); color: var(--label); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+.midnight canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .midnight p { position: relative; font-size: 46px; font-weight: 700; } .midnight h1 { position: relative; font-size: 190px; line-height: 1; color: var(--gold); margin-bottom: 220px; } .midnight .count { font-family: var(--display); font-size: 520px; line-height: 1; color: var(--gold); animation: thump .9s cubic-bezier(.2,1.5,.4,1); } @keyframes thump { from { transform: scale(1.7); opacity: 0; } }
+.midnight .duo { position: absolute; bottom: 0; left: 50%; translate: -50% 0; width: 350px; height: 240px; } .midnight .popper { left: 990px; bottom: 20px; animation: none; rotate: -14deg; } .midnight .popper .cork { animation-delay: 0s; } .midnight .fz { animation: fizz 1.7s var(--w) ease-out infinite; }
+.midnight .btn { position: absolute; left: 48px; bottom: 40px; font-size: 24px; } .midnight small { position: absolute; left: 48px; bottom: 112px; font-size: 20px; }
+@media (prefers-reduced-motion: reduce) { .popper { display: none; } }
+.plinth .bauble { margin-bottom: 26px !important; }
+.midnight .dog { position: absolute; bottom: -6px; width: 212px; height: 240px; } .midnight .ava { left: -6px; z-index: 1; } .midnight .gracie { right: 0; }

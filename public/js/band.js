@@ -23,6 +23,8 @@ const GEAR = {
   kazoo: w => `${at('kazoo', 152, 206, '<g transform="rotate(24 152 206)"><path d="M146 196h26l14-6h40l16 8v18l-16 8h-40l-14-6h-26q-6-11 0-22z" fill="#ff6b5e"/><path d="M150 199h22l14-5h38" fill="none" stroke="#ffb3a8" stroke-width="4" stroke-linecap="round"/><path d="M194 191h20v-10q0-4-4-4h-12q-4 0-4 4z" fill="#ffcf5a"/><path d="M242 198v18" stroke="#b5342a" stroke-width="5"/></g>')}
     <g class="buzz" fill="none" stroke="#ffcf5a" stroke-width="6" stroke-linecap="round"><path d="M252 236q10 6 8 18M264 224q18 12 14 34"/></g>${paw(w, 186, 238, [212, 312])}`,
   dogs: () => `<path d="M150 262v78" stroke="#8f9aa3" stroke-width="7"/><path d="M118 340h64" stroke="#8f9aa3" stroke-width="9" stroke-linecap="round"/><path d="M140 262h20l-4 22h-12z" fill="#30343c"/><circle cx="150" cy="250" r="19" fill="#aab4ba"/><path d="M134 242q16 8 32 0M132 252q18 9 36 0M150 231v38M139 235q-4 15 0 30M161 235q4 15 0 30" fill="none" stroke="#75808a" stroke-width="2.500"/><path d="M132 258h36" stroke="#ffb52e" stroke-width="6" stroke-linecap="round"/>`,
+  // Cheers! (It is sausage water.)
+  glass: (w, x = w === 'a' ? 92 : 214) => at('glass', x, 300, `<path d="M${x} 262v42" stroke="#fff" stroke-width="5" opacity=".85"/><path d="M${x - 15} 196h30c4 34-2 66-15 68-13-2-19-34-15-68z" fill="#fff" fill-opacity=".28" stroke="#fff" stroke-width="3"/><path d="M${x - 16} 212h32c1 26-4 48-16 50-12-2-17-24-16-50z" fill="#ffd566"/><g fill="#fff"><circle cx="${x - 5}" cy="246" r="2.500"/><circle cx="${x + 5}" cy="234" r="2.500"/><circle cx="${x - 3}" cy="222" r="2"/><circle cx="${x + 7}" cy="218" r="2"/></g>${paw(w, x, 284, [w === 'a' ? 72 : 232, 336])}`),
   // Whoever is not playing conducts.
   baton: w => at('baton', 196, 300, `<path d="M196 262L${w === 'a' ? 222 : 230} 204" stroke="#7a4a22" stroke-width="9" stroke-linecap="round"/><path d="M196 262L${w === 'a' ? 222 : 230} 204" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/><circle cx="196" cy="264" r="8" fill="#e58a12"/>${paw(w, 196, 272, [214, 330])}`),
 };
@@ -33,6 +35,7 @@ const PLAYER = { musicbox: 'a', arcade: 'a', bells: 'g', kazoo: 'g', dogs: 'both
 export function duo(a, g, band) {
   const gm = a === 'toy' ? 'puppy' : g === 'idle' ? 'blep' : g;
   if (band === 'critic') return ava(a) + gracie(gm, MONOCLE);
+  if (band === 'cheers') return ava(a, GEAR.glass('a')) + gracie(gm, GEAR.glass('g'));
   if (!band) return ava(a) + gracie(gm);
   if (band === 'all') return ava(a, GEAR.musicbox('a')) + gracie(gm, GEAR.bells('g'));
   if (band === 'dogs') return ava('sing', GEAR.dogs()) + gracie('sing', GEAR.dogs());

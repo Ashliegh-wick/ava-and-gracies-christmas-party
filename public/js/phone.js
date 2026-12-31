@@ -21,7 +21,7 @@ const set = (html, mid = false) => { main.innerHTML = html; main.classList.toggl
 // ---------- Joining ----------
 function askPin(error = '') {
   wrap(document.body, 'lobby'); top.innerHTML = ''; foot.innerHTML = '';
-  set(`<div class="pair">${ava('happy')}${gracie('blep')}</div><form class="label stack" id="pinForm"><h1>Ava & Gracie’s Christmas Party</h1><label class="f">Number on the TV<input class="pin" id="pin" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000"></label>${error ? `<p role="alert"><b>${esc(error)}</b></p>` : ''}<button class="btn">Next</button></form><a class="on" style="text-align:center;padding:12px" href="/tv">Setting up the TV? Go here</a>`, true);
+  set(`<div class="pair">${ava('happy')}${gracie('blep')}</div><form class="label stack" id="pinForm"><h1>Ava & Gracie’s New Year Party</h1><label class="f">Number on the TV<input class="pin" id="pin" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000"></label>${error ? `<p role="alert"><b>${esc(error)}</b></p>` : ''}<button class="btn">Next</button></form><a class="on" style="text-align:center;padding:12px" href="/tv">Setting up the TV? Go here</a>`, true);
   $('pinForm').addEventListener('submit', e => { e.preventDefault(); pin = $('pin').value.replace(/\D/g, ''); pin.length === 4 ? pickName() : askPin('The number has four digits.'); });
 }
 async function pickName(error = '') {

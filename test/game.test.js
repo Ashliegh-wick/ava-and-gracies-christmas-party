@@ -65,7 +65,7 @@ test('a full four-player game runs to the end, everyone draws and DJs once', () 
     assert.equal(djs.length, 8);
     for (const id of everyone(s)) {
       const mine = s.steps.filter(x => x.dj === id).map(x => c.CLASSICS.some(h => h[0] === x.song.title));
-      assert.deepEqual(mine.sort(), [false, true], 'one Christmas song and one favourite each');
+      assert.deepEqual(mine.sort(), [false, true], 'one party song and one favourite each');
     }
     assert.ok(djs.every((id, n) => id !== djs[n + 1]), 'nobody DJs twice in a row');
     const played = s.steps.filter(x => x.song).map(x => x.song.title);
@@ -173,20 +173,6 @@ test('someone who has not started drawing keeps their turn, and secrets avoid th
   while (s.phase !== 'draw') g.skip(s, 0);
   g.tick(s, 50_000);
   assert.equal(s.phase, 'draw');
-});
-
-test('pretend players only join rehearsals, and the real person gets a turn at everything', () => {
-  assert.equal(g.addPlayer(g.newRoom({ pin: '1', hostKey: 'k', now: 0 }), 'David', 0, true).ok, false);
-  for (let n = 0; n < 100; n++) {
-    const s = g.newRoom({ pin: '1', hostKey: 'k', rehearsal: true, now: 0 });
-    g.addPlayer(s, 'Ashliegh', 0);
-    for (const b of ['David', 'Michelle', 'Matthew']) g.addPlayer(s, b, 0, true);
-    g.start(s, 0);
-    assert.equal(s.steps.find(x => x.dj).dj, 'ashliegh');
-    const draws = s.steps.filter(x => x.k === 'draw').map(x => x.drawer);
-    assert.equal(draws[0], 'ashliegh');
-    assert.notEqual(draws[1], 'ashliegh');
-  }
 });
 
 test('opening the song starts a countdown, then the answers appear without the DJ coming back', () => {

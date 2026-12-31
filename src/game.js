@@ -1,4 +1,4 @@
-// The rules of Ava & Gracie's Christmas Party. Pure functions on the room state: no network or storage here, so it can be tested.
+// The rules of Ava & Gracie's New Year Party. Pure functions on the room state: no network or storage here, so it can be tested.
 //
 // When the game starts, build() lays out the whole evening as a flat list of steps. The game then walks through them:
 //   intro → (ready →) ask → reveal → … → standings (→ dare), and at the end bet → ask → hold (drum roll) → reveal → gallery → award → final
@@ -11,8 +11,8 @@ export const BETS = [0, 0.25, 0.5, 1];
 export const MIN_STAKE = 1000; // everyone can bet at least this much, so nobody is out of it
 
 export const ROUNDS = {
-  quiz: { title: 'The Big Christmas Quiz', how: 'Pick an answer on your phone. Being right matters far more than being quick.' },
-  carol: { title: 'Name That Carol', how: 'Ava and Gracie have formed a band. Work out what on earth they are playing.' },
+  quiz: { title: 'The Big New Year Quiz', how: 'Pick an answer on your phone. Being right matters far more than being quick.' },
+  carol: { title: 'Name That Tune', how: 'Ava and Gracie have formed a band. Work out what on earth they are playing.' },
   porkies: { title: 'Truth or Porkies', how: 'Quick ones! The dogs tell you something. Is it true, or are they telling porkies?' },
   dj: { title: 'Pass the DJ', how: "One of you is the DJ. Your phone tells you a song to play out loud, and everyone else names it. The DJ scores if anyone gets it." },
   who: { title: 'Who Said That?', how: 'Remember those questions on your phone? Guess who wrote what. If the answer is yours, look innocent: you score for every person you fool.' },
@@ -45,8 +45,7 @@ export function newRoom({ pin, hostKey, rehearsal, now }) {
 }
 
 // A player is their name, so anyone can carry on from a different phone if a battery dies.
-export function addPlayer(state, rawName, now, bot = false) {
-  if (bot && !state.rehearsal) return { ok: false, error: 'Pretend players are for rehearsals' };
+export function addPlayer(state, rawName, now) {
   const name = str(rawName, 14);
   const id = norm(name);
   if (!id) return { ok: false, error: 'Pick a name' };
@@ -55,7 +54,7 @@ export function addPlayer(state, rawName, now, bot = false) {
   const known = NAMES.findIndex(n => norm(n) === id);
   const taken = new Set(Object.values(state.players).map(p => p.colour));
   const spare = COLOURS.slice(NAMES.length).concat(COLOURS).find(c => !taken.has(c));
-  state.players[id] = { id, name: known >= 0 ? NAMES[known] : name, colour: known >= 0 && !taken.has(COLOURS[known]) ? COLOURS[known] : spare, score: 0, gain: 0, right: 0, secrets: [], joinedAt: now, bot };
+  state.players[id] = { id, name: known >= 0 ? NAMES[known] : name, colour: known >= 0 && !taken.has(COLOURS[known]) ? COLOURS[known] : spare, score: 0, gain: 0, right: 0, secrets: [], joinedAt: now };
   return { ok: true, id };
 }
 
@@ -89,8 +88,6 @@ export function build(state, seen = []) {
   const fresh = (list, name = x => x) => shuffle(list).sort((a, b) => (age.get(tag(name(a))) || 0) - (age.get(tag(name(b))) || 0));
   const set = state.rehearsal ? content.REHEARSAL : { quiz: content.QUIZ, porkies: content.PORKIES, dares: content.DARES, final: content.FINAL, hits: content.HITS, classics: content.CLASSICS, carols: content.CAROLS, words: content.WORDS };
   const people = shuffle(Object.keys(state.players));
-  // With pretend players in, make sure the real person gets a go at everything.
-  const realFirst = list => [...list].sort((a, b) => !!state.players[a].bot - !!state.players[b].bot);
   const steps = [];
   const round = (kind, items, intro = {}) => {
     if (!items.length) return;
@@ -109,7 +106,7 @@ export function build(state, seen = []) {
   const bands = shuffle(['musicbox', 'kazoo', 'arcade', 'dogs', 'bells']);
   const carolNames = [...content.CAROLS, ...content.REHEARSAL.carols].map(c => c.name);
   round('carol', fresh(set.carols, c => c.name).slice(0, state.rehearsal ? 2 : 6).map((c, n) => question('carol', {
-    text: 'Which carol is this?',
+    text: 'Which tune is this?',
     answers: [c.name, ...shuffle(carolNames.filter(x => x !== c.name)).slice(0, 3)],
   }, { tune: { bpm: c.bpm, notes: c.notes, band: bands[n % bands.length] } })));
 
@@ -121,10 +118,10 @@ export function build(state, seen = []) {
   if (people.length >= 3) round('who', whoSteps(state, state.rehearsal ? 2 : 8));
 
   if (people.length >= 2) {
-    // At least eight songs, so four players DJ twice each and two players four times. Half are Christmas songs, half the family's favourites. Wrong answers come from the same list.
+    // At least eight songs, so four players DJ twice each and two players four times. Half are party songs, half the family's favourites. Wrong answers come from the same list.
     const oneEach = list => list.filter((h, i) => list.findIndex(x => x[1] === h[1]) === i); // never the same artist twice
     const pools = shuffle([set.hits, set.classics]).map(pool => ({ pool, songs: oneEach(fresh(pool, h => h[0])) }));
-    const order = realFirst(shuffle(people));
+    const order = shuffle(people);
     const turns = state.rehearsal ? order.slice(0, 2).map((dj, n) => [dj, n % 2]) : Array.from({ length: Math.max(2, Math.ceil(8 / order.length)) }, (_, go) => go).flatMap(go => order.map((dj, n) => [dj, (n + go) % 2]));
     round('dj', turns.map(([dj, p]) => djStep(pools[p].pool, pools[p].songs.shift(), dj)));
     if (!state.rehearsal) dare('dj');
@@ -136,7 +133,7 @@ export function build(state, seen = []) {
   }
 
   if (people.length >= 2) {
-    const line = realFirst(people);
+    const line = people;
     const words = fresh(set.words);
     const drawers = state.rehearsal ? line.slice(0, 2) : people.length === 2 ? [...line, ...line] : line; // with two of you, everyone draws twice
     round('draw', drawers.map((drawer, n) => ({ k: 'draw', drawer, word: words[n % words.length] })));
@@ -200,7 +197,7 @@ function next(state, now) {
   }
   else if (s.k === 'dare') {
     // Whoever is last, but not the same person twice.
-    const list = Object.values(state.players).filter(p => !p.bot), left = list.filter(p => !state.dared.includes(p.id));
+    const list = Object.values(state.players), left = list.filter(p => !state.dared.includes(p.id));
     const low = Math.min(...(left.length ? left : list).map(p => p.score));
     const who = shuffle((left.length ? left : list).filter(p => p.score === low))[0];
     if (!who) return next(state, now);
@@ -274,7 +271,7 @@ const AWARDS = [
   ['Nerves of Steel', x => (x.bet?.all && x.bet.ok ? 1 : 0), () => 'Bet the lot on the last question and got it right. Drinks are on them.'],
   ['The Open Book', x => (x.wrote >= 1 && !x.fooled ? 1 : 0), () => 'Everybody guessed their secrets. Everybody. Instantly.'],
   ['Top Dog Artist', x => (x.art.length && x.art.every(a => a.got === x.others) ? 1 : 0), x => `Everyone got their ${x.art[0].word}. Straight on the fridge.`],
-  ['Carol Singer in Chief', x => (x.carols >= 3 ? x.carols : 0), x => `Named ${x.carols} carols, even with the dogs playing them.`],
+  ['Human Jukebox', x => (x.carols >= 3 ? x.carols : 0), x => `Named ${x.carols} tunes, even with the dogs playing them.`],
   ['The Cold Streak', x => (x.cold >= 3 ? x.cold : 0), x => `Got ${x.cold} wrong in a row. That takes real commitment.`],
   ['Slow and Steady', x => (x.n >= 3 && x.ms / x.n > 6000 ? x.ms / x.n : 0), x => `Took about ${secs(x.ms / x.n)} to answer. We nearly sent Ava to check on them.`],
   ['Teacher’s Pet', x => (x.quiz >= 3 ? x.quiz : 0), x => `Got ${x.quiz} quiz questions right, and has probably mentioned it.`],

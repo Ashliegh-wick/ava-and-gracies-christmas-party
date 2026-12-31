@@ -117,6 +117,7 @@ export function music(on) {
 const fx = list => { if (!audio.ready || muted) return; for (const [f, at, d, o] of list) tone(out, f, ctx.currentTime + at, d, o); };
 const bell = { vol: 0.14 };
 export const sfx = {
+  pop() { if (audio.ready && !muted) { tone(out, 700, ctx.currentTime, 0.1, { to: 150, vol: 0.4 }); hiss(out, ctx.currentTime + 0.05, 1, 0.09, 5000); } },
   join() { fx([[784, 0, 0.4, bell], [1175, 0.1, 0.6, bell]]); },
   go() { fx([[659, 0, 0.3, bell], [988, 0.09, 0.5, bell]]); },
   lock() { fx([[1319, 0, 0.18, { vol: 0.08 }]]); },
